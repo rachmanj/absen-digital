@@ -1,0 +1,316 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\AttendanceMethod;
+use App\Enums\AttendanceStatus;
+use App\Enums\Role;
+use App\Exceptions\AttendanceException;
+use App\Models\Attendance;
+use App\Models\Office;
+use App\Models\Shift;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\ImageManager;
+use Throwable;
+
+class AttendanceService
+{
+    public function __construct(
+        private QrTokenService $qrTokens,
+        private GeoService $geo,
+    ) {}
+
+    public function currentAttendance(User $user, ?Carbon $now = null): ?Attendance
+    {
+        $user->loadMissing('shift');
+
+        if (! $user->shift) {
+            return null;
+        }
+
+        $now ??= now();
+        $date = $this->attendanceDate($user->shift, $now);
+
+        return Attendance::query()
+            ->where('user_id', $user->id)
+            ->whereDate('date', $date->toDateString())
+            ->first();
+    }
+
+    public function checkInWithQr(User $user, string $payload, Request $request): Attendance
+    {
+        $office = $this->prepare($user);
+
+        return $this->consumeQr($office, $payload, fn () => $this->checkIn($user, AttendanceMethod::Qr, $request));
+    }
+
+    public function checkOutWithQr(User $user, string $payload, Request $request): Attendance
+    {
+        $office = $this->prepare($user);
+
+        return $this->consumeQr($office, $payload, fn () => $this->checkOut($user, AttendanceMethod::Qr, $request));
+    }
+
+    public function checkInWithSelfie(User $user, float $latitude, float $longitude, float $accuracy, string $photo, Request $request): Attendance
+    {
+        $office = $this->prepare($user);
+        $distance = $this->assertSelfieLocation($office, $latitude, $longitude, $accuracy);
+        $path = $this->storePhoto($user, $photo);
+
+        try {
+            return $this->checkIn($user, AttendanceMethod::Selfie, $request, [
+                'check_in_lat' => $latitude,
+                'check_in_lng' => $longitude,
+                'check_in_accuracy' => $accuracy,
+                'check_in_distance' => $distance,
+                'check_in_photo' => $path,
+            ]);
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($path);
+
+            throw $exception;
+        }
+    }
+
+    public function checkOutWithSelfie(User $user, float $latitude, float $longitude, float $accuracy, string $photo, Request $request): Attendance
+    {
+        $office = $this->prepare($user);
+        $distance = $this->assertSelfieLocation($office, $latitude, $longitude, $accuracy);
+        $path = $this->storePhoto($user, $photo);
+
+        try {
+            return $this->checkOut($user, AttendanceMethod::Selfie, $request, [
+                'check_out_lat' => $latitude,
+                'check_out_lng' => $longitude,
+                'check_out_accuracy' => $accuracy,
+                'check_out_distance' => $distance,
+                'check_out_photo' => $path,
+            ]);
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($path);
+
+            throw $exception;
+        }
+    }
+
+    public function attendanceDate(Shift $shift, Carbon $now): Carbon
+    {
+        $now = $now->copy();
+
+        if ($shift->isOvernight()) {
+            $end = $now->copy()->setTimeFromTimeString($shift->endsAtLabel());
+
+            if ($now->lt($end)) {
+                return $now->copy()->subDay()->startOfDay();
+            }
+        }
+
+        return $now->copy()->startOfDay();
+    }
+
+    public function lateMinutes(Shift $shift, Carbon $date, Carbon $checkIn): int
+    {
+        $start = $date->copy()->setTimeFromTimeString($shift->startsAtLabel());
+        $deadline = $start->copy()->addMinutes($shift->late_tolerance_minutes);
+
+        if ($checkIn->lessThanOrEqualTo($deadline)) {
+            return 0;
+        }
+
+        return (int) ceil($deadline->diffInSeconds($checkIn) / 60);
+    }
+
+    public function earlyLeaveMinutes(Shift $shift, Carbon $date, Carbon $checkOut): int
+    {
+        $end = $date->copy()->setTimeFromTimeString($shift->endsAtLabel());
+
+        if ($shift->isOvernight()) {
+            $end->addDay();
+        }
+
+        if ($checkOut->greaterThanOrEqualTo($end)) {
+            return 0;
+        }
+
+        return (int) ceil($checkOut->diffInSeconds($end) / 60);
+    }
+
+    private function checkIn(User $user, AttendanceMethod $method, Request $request, array $extra = []): Attendance
+    {
+        $user->loadMissing('shift');
+        $now = now();
+        $date = $this->attendanceDate($user->shift, $now);
+
+        if ($this->findForDate($user, $date)) {
+            throw new AttendanceException('Anda sudah absen masuk hari ini.');
+        }
+
+        $lateMinutes = $this->lateMinutes($user->shift, $date, $now);
+
+        try {
+            return Attendance::query()->create([
+                'user_id' => $user->id,
+                'office_id' => $user->office_id,
+                'shift_id' => $user->shift_id,
+                'date' => $date->toDateString(),
+                'check_in_at' => $now,
+                'check_in_method' => $method,
+                'status' => $lateMinutes > 0 ? AttendanceStatus::Late : AttendanceStatus::OnTime,
+                'late_minutes' => $lateMinutes,
+                'ip_address' => $request->ip(),
+                'user_agent' => Str::limit((string) $request->userAgent(), 1000, ''),
+                ...$extra,
+            ]);
+        } catch (QueryException $exception) {
+            if ($this->isUniqueViolation($exception)) {
+                throw new AttendanceException('Anda sudah absen masuk hari ini.');
+            }
+
+            throw $exception;
+        }
+    }
+
+    private function checkOut(User $user, AttendanceMethod $method, Request $request, array $extra = []): Attendance
+    {
+        $user->loadMissing('shift');
+        $now = now();
+        $attendance = $this->currentAttendance($user, $now);
+
+        if (! $attendance || ! $attendance->check_in_at) {
+            throw new AttendanceException('Anda belum absen masuk.');
+        }
+
+        if ($attendance->check_out_at) {
+            throw new AttendanceException('Anda sudah absen pulang hari ini.');
+        }
+
+        $attendance->fill([
+            'check_out_at' => $now,
+            'check_out_method' => $method,
+            'early_leave_minutes' => $this->earlyLeaveMinutes($user->shift, $attendance->date->copy()->startOfDay(), $now),
+            ...$extra,
+        ]);
+        $attendance->save();
+
+        return $attendance->refresh();
+    }
+
+    private function consumeQr(Office $office, string $payload, callable $record): Attendance
+    {
+        return DB::transaction(function () use ($office, $payload, $record) {
+            $locked = Office::query()->whereKey($office->id)->lockForUpdate()->firstOrFail();
+
+            if (! $this->qrTokens->verify($locked, $payload)) {
+                throw new AttendanceException('QR tidak valid, kedaluwarsa, sudah dipakai, atau bukan milik kantor Anda.');
+            }
+
+            $attendance = $record();
+            $this->qrTokens->rotate($locked);
+
+            return $attendance;
+        });
+    }
+
+    private function prepare(User $user): Office
+    {
+        $user->loadMissing('office', 'shift');
+
+        if ($user->role !== Role::Employee) {
+            throw new AttendanceException('Hanya karyawan yang dapat melakukan absen.');
+        }
+
+        if (! $user->is_active) {
+            throw new AttendanceException('Akun Anda tidak aktif.');
+        }
+
+        if (! $user->office_id || ! $user->shift_id) {
+            throw new AttendanceException('Akun belum dihubungkan ke kantor dan shift. Hubungi admin.');
+        }
+
+        if (! $user->office || ! $user->office->is_active) {
+            throw new AttendanceException('Kantor Anda sedang tidak aktif.');
+        }
+
+        return $user->office;
+    }
+
+    private function assertSelfieLocation(Office $office, float $latitude, float $longitude, float $accuracy): float
+    {
+        $maxAccuracy = (float) config('attendance.gps_accuracy_max_meters');
+
+        if ($accuracy < 0 || $accuracy > $maxAccuracy) {
+            throw new AttendanceException('Akurasi GPS terlalu rendah ('.round($accuracy).' m). Pindah ke area terbuka lalu coba lagi.');
+        }
+
+        if ($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
+            throw new AttendanceException('Lokasi GPS tidak valid.');
+        }
+
+        $distance = $this->geo->distanceMeters(
+            $latitude,
+            $longitude,
+            (float) $office->latitude,
+            (float) $office->longitude,
+        );
+
+        if ($distance > (float) $office->radius_meters) {
+            throw new AttendanceException('Anda berada di luar radius kantor ('.number_format($distance, 0, ',', '.').' m).');
+        }
+
+        return round($distance, 2);
+    }
+
+    private function storePhoto(User $user, string $photo): string
+    {
+        if (! preg_match('#^data:image/(jpeg|jpg|png|webp);base64,#i', $photo)) {
+            throw new AttendanceException('Foto selfie wajib diisi.');
+        }
+
+        $encoded = substr($photo, (int) strpos($photo, ',') + 1);
+        $binary = base64_decode($encoded, true);
+
+        if ($binary === false || $binary === '') {
+            throw new AttendanceException('Foto selfie tidak valid.');
+        }
+
+        if (strlen($binary) > 3 * 1024 * 1024) {
+            throw new AttendanceException('Ukuran foto terlalu besar.');
+        }
+
+        try {
+            $image = (new ImageManager(new Driver))->read($binary);
+            $image->scaleDown(width: 800);
+            $jpeg = (string) $image->toJpeg(75);
+        } catch (Throwable) {
+            throw new AttendanceException('Foto selfie tidak valid.');
+        }
+
+        $path = 'attendance/'.$user->id.'/'.Str::uuid().'.jpg';
+        Storage::disk('local')->put($path, $jpeg);
+
+        return $path;
+    }
+
+    private function findForDate(User $user, Carbon $date): ?Attendance
+    {
+        return Attendance::query()
+            ->where('user_id', $user->id)
+            ->whereDate('date', $date->toDateString())
+            ->first();
+    }
+
+    private function isUniqueViolation(QueryException $exception): bool
+    {
+        $sqlState = (string) ($exception->errorInfo[0] ?? '');
+        $driverCode = (int) ($exception->errorInfo[1] ?? 0);
+
+        return $sqlState === '23000' || $driverCode === 1062 || str_contains($exception->getMessage(), 'UNIQUE');
+    }
+}

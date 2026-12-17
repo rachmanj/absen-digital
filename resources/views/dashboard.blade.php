@@ -1,0 +1,48 @@
+<x-layouts.app>
+    @php
+        $user = auth()->user();
+    @endphp
+
+    <div class="flex flex-col gap-6">
+        <div>
+            <h1 class="text-2xl font-semibold">Halo, {{ $user->name }}</h1>
+            <p class="text-sm text-zinc-500">{{ now()->translatedFormat('l, d F Y') }}</p>
+        </div>
+
+        @if ($user->isAdmin())
+            @php
+                $present = \App\Models\Attendance::query()->whereDate('date', today())->whereNotNull('check_in_at')->count();
+                $late = \App\Models\Attendance::query()->whereDate('date', today())->where('status', \App\Enums\AttendanceStatus::Late)->count();
+                $open = \App\Models\Attendance::query()->whereDate('date', today())->whereNotNull('check_in_at')->whereNull('check_out_at')->count();
+            @endphp
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                    <p class="text-sm text-zinc-500">Hadir hari ini</p>
+                    <p class="mt-2 text-3xl font-semibold">{{ $present }}</p>
+                </div>
+                <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                    <p class="text-sm text-zinc-500">Terlambat</p>
+                    <p class="mt-2 text-3xl font-semibold">{{ $late }}</p>
+                </div>
+                <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                    <p class="text-sm text-zinc-500">Belum pulang</p>
+                    <p class="mt-2 text-3xl font-semibold">{{ $open }}</p>
+                </div>
+            </div>
+        @else
+            @php
+                $attendance = app(\App\Services\AttendanceService::class)->currentAttendance($user);
+            @endphp
+            <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                <p class="text-sm text-zinc-500">{{ $user->office?->name ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}</p>
+                @if (! $attendance?->check_in_at)
+                    <p class="mt-2 text-lg">Anda belum absen masuk.</p>
+                @else
+                    <p class="mt-2 text-lg">Masuk {{ $attendance->check_in_at->format('H:i') }} · {{ $attendance->status?->label() }}</p>
+                    <p>{{ $attendance->check_out_at ? 'Pulang '.$attendance->check_out_at->format('H:i') : 'Belum absen pulang.' }}</p>
+                @endif
+            </div>
+            <flux:button variant="primary" :href="route('attendance.check-in')" wire:navigate>Buka halaman absen</flux:button>
+        @endif
+    </div>
+</x-layouts.app>

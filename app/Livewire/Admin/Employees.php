@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Livewire\Admin;
+
+use App\Enums\Role;
+use App\Models\Office;
+use App\Models\Shift;
+use App\Models\User;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+#[Layout('components.layouts.app')]
+#[Title('Karyawan')]
+class Employees extends Component
+{
+    use WithPagination;
+
+    public bool $showForm = false;
+
+    public ?int $editingId = null;
+
+    public string $name = '';
+
+    public string $email = '';
+
+    public string $password = '';
+
+    public string $employee_code = '';
+
+    public string $phone = '';
+
+    public string $office_id = '';
+
+    public string $shift_id = '';
+
+    public bool $is_active = true;
+
+    public function create(): void
+    {
+        $this->resetForm();
+        $this->showForm = true;
+    }
+
+    public function edit(int $userId): void
+    {
+        $user = $this->employeesQuery()->findOrFail($userId);
+        $this->editingId = $user->id;
+        $this->name = $user->name;
+        $this->email = $user->email;
+        $this->password = '';
+        $this->employee_code = (string) $user->employee_code;
+        $this->phone = (string) $user->phone;
+        $this->office_id = (string) $user->office_id;
+        $this->shift_id = (string) $user->shift_id;
+        $this->is_active = $user->is_active;
+        $this->showForm = true;
+    }
+
+    public function save(): void
+    {
+        $data = $this->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->editingId)],
+            'employee_code' => ['required', 'string', 'max:50', Rule::unique('users', 'employee_code')->ignore($this->editingId)],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'office_id' => ['required', 'exists:offices,id'],
+            'shift_id' => ['required', 'exists:shifts,id'],
+            'is_active' => ['boolean'],
+            'password' => [$this->editingId ? 'nullable' : 'required', 'string', 'min:8'],
+        ]);
+
+        $payload = [
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'employee_code' => $data['employee_code'],
+            'phone' => $data['phone'] ?: null,
+            'office_id' => $data['office_id'],
+            'shift_id' => $data['shift_id'],
+            'is_active' => $data['is_active'],
+            'role' => Role::Employee,
+        ];
+
+        if ($data['password']) {
+            $payload['password'] = $data['password'];
+        }
+
+        if ($this->editingId) {
+            $this->employeesQuery()->findOrFail($this->editingId)->update($payload);
+        } else {
+            User::query()->create([
+                ...$payload,
+                'email_verified_at' => now(),
+            ]);
+        }
+
+        $this->showForm = false;
+        $this->resetForm();
+    }
+
+    public function render()
+    {
+        return view('livewire.admin.employees', [
+            'employees' => $this->employeesQuery()->with(['office', 'shift'])->orderBy('name')->paginate(10),
+            'offices' => Office::query()->orderBy('name')->get(),
+            'shifts' => Shift::query()->orderBy('name')->get(),
+        ]);
+    }
+
+    private function employeesQuery()
+    {
+        return User::query()->where('role', Role::Employee);
+    }
+
+    private function resetForm(): void
+    {
+        $this->editingId = null;
+        $this->name = '';
+        $this->email = '';
+        $this->password = '';
+        $this->employee_code = '';
+        $this->phone = '';
+        $this->office_id = '';
+        $this->shift_id = '';
+        $this->is_active = true;
+        $this->resetValidation();
+    }
+}

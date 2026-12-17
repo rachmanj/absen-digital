@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Livewire\Admin;
+
+use App\Models\Office;
+use Illuminate\Support\Str;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+#[Layout('components.layouts.app')]
+#[Title('Kantor')]
+class Offices extends Component
+{
+    use WithPagination;
+
+    public bool $showForm = false;
+
+    public ?int $editingId = null;
+
+    public string $name = '';
+
+    public string $address = '';
+
+    public string $latitude = '-6.2000000';
+
+    public string $longitude = '106.8166660';
+
+    public int $radius_meters = 100;
+
+    public bool $is_active = true;
+
+    public string $errorMessage = '';
+
+    public function create(): void
+    {
+        $this->resetForm();
+        $this->showForm = true;
+    }
+
+    public function edit(int $officeId): void
+    {
+        $office = Office::query()->findOrFail($officeId);
+        $this->editingId = $office->id;
+        $this->name = $office->name;
+        $this->address = (string) $office->address;
+        $this->latitude = (string) $office->latitude;
+        $this->longitude = (string) $office->longitude;
+        $this->radius_meters = $office->radius_meters;
+        $this->is_active = $office->is_active;
+        $this->errorMessage = '';
+        $this->showForm = true;
+    }
+
+    public function save(): void
+    {
+        $data = $this->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'radius_meters' => ['required', 'integer', 'min:10', 'max:5000'],
+            'is_active' => ['boolean'],
+        ]);
+
+        if ($this->editingId) {
+            Office::query()->findOrFail($this->editingId)->update($data);
+        } else {
+            Office::query()->create([
+                ...$data,
+                'qr_secret' => Str::random(40),
+                'qr_nonce' => Str::random(16),
+            ]);
+        }
+
+        $this->showForm = false;
+        $this->resetForm();
+    }
+
+    public function rotateSecret(int $officeId): void
+    {
+        Office::query()->findOrFail($officeId)->update([
+            'qr_secret' => Str::random(40),
+        ]);
+    }
+
+    public function delete(int $officeId): void
+    {
+        $office = Office::query()->findOrFail($officeId);
+
+        if ($office->users()->exists() || $office->attendances()->exists()) {
+            $this->errorMessage = 'Kantor masih dipakai karyawan atau riwayat absen.';
+
+            return;
+        }
+
+        $office->delete();
+        $this->errorMessage = '';
+    }
+
+    public function render()
+    {
+        return view('livewire.admin.offices', [
+            'offices' => Office::query()->orderBy('name')->paginate(10),
+        ]);
+    }
+
+    private function resetForm(): void
+    {
+        $this->editingId = null;
+        $this->name = '';
+        $this->address = '';
+        $this->latitude = '-6.2000000';
+        $this->longitude = '106.8166660';
+        $this->radius_meters = 100;
+        $this->is_active = true;
+        $this->resetValidation();
+    }
+}

@@ -1,0 +1,48 @@
+<?php
+
+use App\Http\Controllers\AttendancePhotoController;
+use App\Http\Middleware\EnsureUserHasRole;
+use App\Livewire\Admin\Attendances;
+use App\Livewire\Admin\Employees;
+use App\Livewire\Admin\Kiosk;
+use App\Livewire\Admin\Offices;
+use App\Livewire\Admin\Reports;
+use App\Livewire\Admin\Shifts;
+use App\Livewire\Employee\CheckIn;
+use App\Livewire\Employee\History;
+use Illuminate\Support\Facades\Route;
+use Livewire\Volt\Volt;
+
+Route::get('/', function () {
+    return view('welcome');
+})->name('home');
+
+Route::view('dashboard', 'dashboard')
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
+
+Route::middleware(['auth', EnsureUserHasRole::class.':admin'])->prefix('admin')->group(function () {
+    Route::get('offices', Offices::class)->name('admin.offices');
+    Route::get('shifts', Shifts::class)->name('admin.shifts');
+    Route::get('employees', Employees::class)->name('admin.employees');
+    Route::get('attendances', Attendances::class)->name('admin.attendances');
+    Route::get('reports', Reports::class)->name('admin.reports');
+    Route::get('kiosk/{office}', Kiosk::class)->name('admin.kiosk');
+    Route::get('attendances/{attendance}/photos/{type}', AttendancePhotoController::class)
+        ->name('admin.attendances.photo');
+});
+
+Route::middleware(['auth', 'throttle:attendance', EnsureUserHasRole::class.':employee'])->group(function () {
+    Route::get('absen', CheckIn::class)->name('attendance.check-in');
+    Route::get('riwayat', History::class)->name('attendance.history');
+});
+
+Route::middleware(['auth'])->group(function () {
+    Route::redirect('settings', 'settings/profile');
+
+    Volt::route('settings/profile', 'settings.profile')->name('settings.profile');
+    Volt::route('settings/password', 'settings.password')->name('settings.password');
+    Volt::route('settings/appearance', 'settings.appearance')->name('settings.appearance');
+});
+
+require __DIR__.'/auth.php';

@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Livewire\Employee;
+
+use App\Enums\AttendanceStatus;
+use App\Exceptions\AttendanceException;
+use App\Models\Attendance;
+use App\Services\AttendanceService;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+
+#[Layout('components.layouts.employee')]
+#[Title('Absen')]
+class CheckIn extends Component
+{
+    public string $phase = 'choose';
+
+    public string $errorMessage = '';
+
+    public string $successMessage = '';
+
+    public function submitQr(string $payload, AttendanceService $attendance): void
+    {
+        $this->submit(function () use ($payload, $attendance) {
+            $user = auth()->user();
+
+            return $this->needsCheckOut($attendance)
+                ? $attendance->checkOutWithQr($user, $payload, request())
+                : $attendance->checkInWithQr($user, $payload, request());
+        });
+    }
+
+    public function submitSelfie(float $latitude, float $longitude, float $accuracy, string $photo, AttendanceService $attendance): void
+    {
+        $this->submit(function () use ($latitude, $longitude, $accuracy, $photo, $attendance) {
+            $user = auth()->user();
+
+            return $this->needsCheckOut($attendance)
+                ? $attendance->checkOutWithSelfie($user, $latitude, $longitude, $accuracy, $photo, request())
+                : $attendance->checkInWithSelfie($user, $latitude, $longitude, $accuracy, $photo, request());
+        });
+    }
+
+    public function render(AttendanceService $attendance)
+    {
+        $user = auth()->user()->loadMissing('office', 'shift');
+        $record = $attendance->currentAttendance($user);
+
+        return view('livewire.employee.check-in', [
+            'user' => $user,
+            'attendance' => $record,
+            'action' => $this->actionFor($record),
+        ]);
+    }
+
+    private function submit(callable $callback): void
+    {
+        $this->errorMessage = '';
+        $this->successMessage = '';
+        $checkingOut = $this->needsCheckOut(app(AttendanceService::class));
+
+        try {
+            /** @var Attendance $attendance */
+            $attendance = $callback();
+            $this->successMessage = $this->successText($attendance, $checkingOut);
+            $this->phase = 'choose';
+        } catch (AttendanceException $exception) {
+            $this->errorMessage = $exception->getMessage();
+        }
+    }
+
+    private function needsCheckOut(AttendanceService $attendance): bool
+    {
+        $record = $attendance->currentAttendance(auth()->user());
+
+        return $record?->check_in_at !== null && $record->check_out_at === null;
+    }
+
+    private function actionFor(?Attendance $attendance): string
+    {
+        if (! $attendance?->check_in_at) {
+            return 'in';
+        }
+
+        if (! $attendance->check_out_at) {
+            return 'out';
+        }
+
+        return 'done';
+    }
+
+    private function successText(Attendance $attendance, bool $checkOut): string
+    {
+        if ($checkOut) {
+            return $attendance->early_leave_minutes > 0
+                ? "Absen pulang tercatat. Pulang lebih cepat {$attendance->early_leave_minutes} menit."
+                : 'Absen pulang tercatat.';
+        }
+
+        if ($attendance->status === AttendanceStatus::Late) {
+            return "Absen masuk tercatat. Terlambat {$attendance->late_minutes} menit.";
+        }
+
+        return 'Absen masuk tercatat. Tepat waktu.';
+    }
+}

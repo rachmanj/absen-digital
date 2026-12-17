@@ -1,0 +1,19 @@
+<div class="flex flex-col gap-4">
+    <h1 class="text-2xl font-semibold">Riwayat absen</h1>
+
+    <div class="flex flex-col gap-3">
+        @forelse ($attendances as $row)
+            <article class="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-700" wire:key="history-{{ $row->id }}">
+                <p class="font-medium">{{ $row->date->translatedFormat('l, d M Y') }}</p>
+                <p class="mt-1 text-sm text-zinc-500">{{ $row->office?->name }} · {{ $row->shift?->name }}</p>
+                <p class="mt-2 text-sm">Masuk {{ $row->check_in_at?->format('H:i') ?? '—' }} · {{ $row->check_in_method?->label() ?? '—' }}</p>
+                <p class="text-sm">Pulang {{ $row->check_out_at?->format('H:i') ?? '—' }} · {{ $row->check_out_method?->label() ?? '—' }}</p>
+                <p class="mt-2 text-sm">{{ $row->status?->label() }}@if ($row->late_minutes > 0) · terlambat {{ $row->late_minutes }} menit @endif</p>
+            </article>
+        @empty
+            <p class="text-sm text-zinc-500">Belum ada riwayat absen.</p>
+        @endforelse
+    </div>
+
+    {{ $attendances->links() }}
+</div>
