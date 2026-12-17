@@ -47,4 +47,27 @@ class PasswordUpdateTest extends TestCase
 
         $response->assertHasErrors(['current_password']);
     }
+
+    public function test_employee_can_open_change_password_page_from_employee_layout(): void
+    {
+        $user = User::factory()->employee()->create();
+
+        $this->actingAs($user);
+
+        $this->get(route('settings.password'))
+            ->assertOk()
+            ->assertSee('Sandi baru')
+            ->assertSee('Ganti sandi');
+    }
+
+    public function test_employee_layout_contains_password_link(): void
+    {
+        $user = User::factory()->employee()->create();
+
+        $this->actingAs($user);
+
+        $this->get(route('attendance.history'))
+            ->assertOk()
+            ->assertSee(route('settings.password'));
+    }
 }
