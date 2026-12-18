@@ -24,6 +24,9 @@ new #[Layout('components.layouts.login')] class extends Component {
      */
     public function login(): void
     {
+        $this->email = trim($this->email);
+        $this->password = trim($this->password);
+
         $this->validate();
 
         $this->ensureIsNotRateLimited();
