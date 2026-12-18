@@ -1,0 +1,52 @@
+<?php
+
+return [
+    'array' => ':Attribute harus berupa daftar.',
+    'between' => [
+        'array' => ':Attribute harus berisi :min sampai :max item.',
+        'numeric' => ':Attribute harus di antara :min dan :max.',
+        'string' => ':Attribute harus antara :min dan :max karakter.',
+    ],
+    'confirmed' => 'Konfirmasi :attribute tidak cocok.',
+    'current_password' => 'Kata sandi saat ini salah.',
+    'date_format' => ':Attribute harus mengikuti format :format.',
+    'email' => ':Attribute harus berupa alamat email yang valid.',
+    'exists' => ':Attribute yang dipilih tidak tersedia.',
+    'in' => ':Attribute yang dipilih tidak valid.',
+    'integer' => ':Attribute harus berupa bilangan bulat.',
+    'max' => [
+        'array' => ':Attribute maksimal berisi :max item.',
+        'numeric' => ':Attribute maksimal :max.',
+        'string' => ':Attribute maksimal :max karakter.',
+    ],
+    'min' => [
+        'array' => ':Attribute minimal berisi :min item.',
+        'numeric' => ':Attribute minimal :min.',
+        'string' => ':Attribute minimal :min karakter.',
+    ],
+    'numeric' => ':Attribute harus berupa angka.',
+    'required' => ':Attribute wajib diisi.',
+    'string' => ':Attribute harus berupa teks.',
+    'timezone' => ':Attribute harus berupa zona waktu yang valid.',
+    'unique' => ':Attribute sudah dipakai.',
+
+    'attributes' => [
+        'address' => 'alamat',
+        'email' => 'email',
+        'employee_code' => 'kode karyawan',
+        'end_time' => 'jam selesai',
+        'late_tolerance_minutes' => 'toleransi terlambat (menit)',
+        'latitude' => 'latitude',
+        'longitude' => 'longitude',
+        'name' => 'nama',
+        'office_id' => 'kantor',
+        'password' => 'kata sandi',
+        'phone' => 'nomor telepon',
+        'radius_meters' => 'radius (meter)',
+        'shift_id' => 'shift',
+        'start_time' => 'jam mulai',
+        'timezone' => 'zona waktu',
+        'workDays' => 'hari kerja',
+        'workDays.*' => 'hari kerja',
+    ],
+];
