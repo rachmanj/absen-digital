@@ -1,6 +1,8 @@
-<div class="flex aspect-square size-8 items-center justify-center rounded-md bg-accent-content text-accent-foreground">
-    <x-app-logo-icon class="size-5 fill-current text-white dark:text-black" />
-</div>
-<div class="ml-1 grid flex-1 text-left text-sm">
-    <span class="mb-0.5 truncate leading-none font-semibold">Absen Digital</span>
+@props([])
+
+<div {{ $attributes->merge(['class' => 'flex min-w-0 items-center gap-2']) }}>
+    <div class="flex aspect-square size-8 shrink-0 items-center justify-center rounded-md bg-sky-500 text-white">
+        <x-app-logo-icon class="size-5" />
+    </div>
+    <span class="truncate text-sm font-semibold leading-none">{{ config('app.name') }}</span>
 </div>

@@ -13,9 +13,11 @@
             <flux:sidebar.toggle class="lg:hidden" icon="x-mark" />
 
             <flux:sidebar.header>
-                <flux:sidebar.brand :href="route('dashboard')" wire:navigate>
+                <flux:sidebar.brand :href="route('dashboard')" :name="config('app.name')" wire:navigate>
                     <x-slot:logo>
-                        <x-app-logo class="size-8" href="#"></x-app-logo>
+                        <div class="flex size-6 items-center justify-center rounded-md bg-sky-500 text-white">
+                            <x-app-logo-icon class="size-4" />
+                        </div>
                     </x-slot:logo>
                 </flux:sidebar.brand>
 
