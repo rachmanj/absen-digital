@@ -4,46 +4,56 @@
         @include('partials.head')
     </head>
     <body class="min-h-screen bg-white dark:bg-zinc-800">
-        <flux:sidebar sticky stashable class="border-r border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+        @php
+            $user = auth()->user()->loadMissing('heroEmployeeCache');
+            $displayName = $user->displayName();
+        @endphp
+
+        <flux:sidebar sticky stashable :collapsible="true" class="border-r border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
             <flux:sidebar.toggle class="lg:hidden" icon="x-mark" />
 
-            <a href="{{ route('dashboard') }}" class="mr-5 flex items-center space-x-2" wire:navigate>
-                <x-app-logo class="size-8" href="#"></x-app-logo>
-            </a>
+            <flux:sidebar.header>
+                <flux:sidebar.brand :href="route('dashboard')" wire:navigate>
+                    <x-slot:logo>
+                        <x-app-logo class="size-8" href="#"></x-app-logo>
+                    </x-slot:logo>
+                </flux:sidebar.brand>
 
-            <flux:navlist variant="outline">
-                <flux:navlist.group heading="Menu" class="grid">
-                    <flux:navlist.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>Dashboard</flux:navlist.item>
-                    @if (auth()->user()->isAdmin())
-                        <flux:navlist.item icon="building-office-2" :href="route('admin.offices')" :current="request()->routeIs('admin.offices')" wire:navigate>Kantor</flux:navlist.item>
-                        <flux:navlist.item icon="clock" :href="route('admin.shifts')" :current="request()->routeIs('admin.shifts')" wire:navigate>Shift</flux:navlist.item>
-                        <flux:navlist.item icon="users" :href="route('admin.employees')" :current="request()->routeIs('admin.employees')" wire:navigate>Karyawan</flux:navlist.item>
-                        <flux:navlist.item icon="clipboard-document-list" :href="route('admin.attendances')" :current="request()->routeIs('admin.attendances')" wire:navigate>Absensi</flux:navlist.item>
-                        <flux:navlist.item icon="table-cells" :href="route('admin.attendance-sheet')" :current="request()->routeIs('admin.attendance-sheet')" wire:navigate>Rekap Absensi</flux:navlist.item>
-                        <flux:navlist.item icon="chart-bar" :href="route('admin.reports')" :current="request()->routeIs('admin.reports')" wire:navigate>Laporan</flux:navlist.item>
-                        <flux:navlist.item icon="adjustments-horizontal" :href="route('admin.settings')" :current="request()->routeIs('admin.settings')" wire:navigate>Pengaturan</flux:navlist.item>
+                <flux:sidebar.collapse class="max-lg:hidden" />
+            </flux:sidebar.header>
+
+            <flux:sidebar.nav>
+                <flux:sidebar.group heading="Menu" class="grid">
+                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>Dashboard</flux:sidebar.item>
+                    @if ($user->isAdmin())
+                        <flux:sidebar.item icon="building-office-2" :href="route('admin.offices')" :current="request()->routeIs('admin.offices')" wire:navigate>Kantor</flux:sidebar.item>
+                        <flux:sidebar.item icon="clock" :href="route('admin.shifts')" :current="request()->routeIs('admin.shifts')" wire:navigate>Shift</flux:sidebar.item>
+                        <flux:sidebar.item icon="users" :href="route('admin.employees')" :current="request()->routeIs('admin.employees')" wire:navigate>Karyawan</flux:sidebar.item>
+                        <flux:sidebar.item icon="clipboard-document-list" :href="route('admin.attendances')" :current="request()->routeIs('admin.attendances')" wire:navigate>Absensi</flux:sidebar.item>
+                        <flux:sidebar.item icon="table-cells" :href="route('admin.attendance-sheet')" :current="request()->routeIs('admin.attendance-sheet')" wire:navigate>Rekap Absensi</flux:sidebar.item>
+                        <flux:sidebar.item icon="chart-bar" :href="route('admin.reports')" :current="request()->routeIs('admin.reports')" wire:navigate>Laporan</flux:sidebar.item>
+                        <flux:sidebar.item icon="adjustments-horizontal" :href="route('admin.settings')" :current="request()->routeIs('admin.settings')" wire:navigate>Pengaturan</flux:sidebar.item>
                     @else
-                        <flux:navlist.item icon="qr-code" :href="route('attendance.check-in')" :current="request()->routeIs('attendance.check-in')" wire:navigate>Absen</flux:navlist.item>
-                        <flux:navlist.item icon="clock" :href="route('attendance.history')" :current="request()->routeIs('attendance.history')" wire:navigate>Riwayat</flux:navlist.item>
+                        <flux:sidebar.item icon="qr-code" :href="route('attendance.check-in')" :current="request()->routeIs('attendance.check-in')" wire:navigate>Absen</flux:sidebar.item>
+                        <flux:sidebar.item icon="clock" :href="route('attendance.history')" :current="request()->routeIs('attendance.history')" wire:navigate>Riwayat</flux:sidebar.item>
                     @endif
-                </flux:navlist.group>
-            </flux:navlist>
+                </flux:sidebar.group>
+            </flux:sidebar.nav>
 
             <flux:spacer />
 
-            <div class="px-2 pb-2">
+            <div class="px-2 pb-2 in-data-flux-sidebar-collapsed-desktop:flex in-data-flux-sidebar-collapsed-desktop:justify-center">
                 <x-theme-toggle />
             </div>
 
-            <!-- Desktop User Menu -->
-            <flux:dropdown position="bottom" align="start">
-                <flux:profile
-                    :name="auth()->user()->name"
-                    :initials="auth()->user()->initials()"
+            <flux:dropdown position="bottom" align="start" class="max-lg:hidden">
+                <flux:sidebar.profile
+                    :name="$displayName"
+                    :initials="$user->initials()"
                     icon-trailing="chevrons-up-down"
                 />
 
-                <flux:menu class="w-[220px]">
+                <flux:menu class="w-[260px]">
                     <flux:menu.radio.group>
                         <div class="p-0 text-sm font-normal">
                             <div class="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
@@ -51,13 +61,13 @@
                                     <span
                                         class="flex h-full w-full items-center justify-center rounded-lg bg-neutral-200 text-black dark:bg-neutral-700 dark:text-white"
                                     >
-                                        {{ auth()->user()->initials() }}
+                                        {{ $user->initials() }}
                                     </span>
                                 </span>
 
                                 <div class="grid flex-1 text-left text-sm leading-tight">
-                                    <span class="truncate font-semibold">{{ auth()->user()->name }}</span>
-                                    <span class="truncate text-xs">{{ auth()->user()->email }}</span>
+                                    <span class="truncate font-semibold">{{ $displayName }}</span>
+                                    <span class="truncate text-xs">{{ $user->email }}</span>
                                 </div>
                             </div>
                         </div>
@@ -81,7 +91,6 @@
             </flux:dropdown>
         </flux:sidebar>
 
-        <!-- Mobile User Menu -->
         <flux:header class="lg:hidden">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
 
@@ -91,7 +100,7 @@
 
             <flux:dropdown position="top" align="end">
                 <flux:profile
-                    :initials="auth()->user()->initials()"
+                    :initials="$user->initials()"
                     icon-trailing="chevron-down"
                 />
 
@@ -103,13 +112,13 @@
                                     <span
                                         class="flex h-full w-full items-center justify-center rounded-lg bg-neutral-200 text-black dark:bg-neutral-700 dark:text-white"
                                     >
-                                        {{ auth()->user()->initials() }}
+                                        {{ $user->initials() }}
                                     </span>
                                 </span>
 
                                 <div class="grid flex-1 text-left text-sm leading-tight">
-                                    <span class="truncate font-semibold">{{ auth()->user()->name }}</span>
-                                    <span class="truncate text-xs">{{ auth()->user()->email }}</span>
+                                    <span class="truncate font-semibold">{{ $displayName }}</span>
+                                    <span class="truncate text-xs">{{ $user->email }}</span>
                                 </div>
                             </div>
                         </div>

@@ -217,6 +217,19 @@ it('stores nested HERO activity and resolves the head office alias', function ()
         ->and($code->home_site_code)->toBe('HO');
 });
 
+it('appends hero project code to the user display name', function () {
+    $user = User::factory()->employee()->create(['name' => 'Budi', 'employee_code' => '10022']);
+    rememberActivity($user, '000H', ['leaves' => []]);
+
+    expect($user->fresh()->load('heroEmployeeCache')->displayName())->toBe('Budi (000H)');
+});
+
+it('shows only the user name when hero project code is missing', function () {
+    $user = User::factory()->employee()->create(['name' => 'Budi', 'employee_code' => '10022']);
+
+    expect($user->displayName())->toBe('Budi');
+});
+
 function employeeAt(string $siteCode, string $nik): User
 {
     $user = User::factory()->employee()->create(['employee_code' => $nik]);
