@@ -52,6 +52,10 @@
         </div>
     @endif
 
+    @if (! $user->face_photo)
+        <p class="text-sm text-zinc-500">Belum ada foto acuan. <a href="{{ route('attendance.face') }}" class="font-medium text-emerald-700 underline dark:text-emerald-300" wire:navigate>Unggah foto wajah</a> supaya selfie bisa dikenali.</p>
+    @endif
+
     @if (! $user->office_id || ! $user->shift_id)
         <p class="text-sm text-zinc-500">Akun Anda belum dihubungkan ke kantor dan shift. Hubungi admin.</p>
     @elseif ($action === 'again' && ! $reattending)

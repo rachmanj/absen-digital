@@ -28,6 +28,7 @@ class Attendance extends Model
         'check_in_accuracy',
         'check_in_distance',
         'check_in_photo',
+        'check_in_face_confidence',
         'check_out_at',
         'check_out_method',
         'check_out_lat',
@@ -35,6 +36,7 @@ class Attendance extends Model
         'check_out_accuracy',
         'check_out_distance',
         'check_out_photo',
+        'check_out_face_confidence',
         'status',
         'late_minutes',
         'early_leave_minutes',
@@ -58,6 +60,8 @@ class Attendance extends Model
             'check_out_lng' => 'decimal:7',
             'late_minutes' => 'integer',
             'early_leave_minutes' => 'integer',
+            'check_in_face_confidence' => 'integer',
+            'check_out_face_confidence' => 'integer',
         ];
     }
 

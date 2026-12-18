@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AttendancePhotoController;
+use App\Http\Controllers\FacePhotoController;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Livewire\Admin\Attendances;
 use App\Livewire\Admin\Employees;
@@ -10,6 +11,7 @@ use App\Livewire\Admin\Reports;
 use App\Livewire\Admin\Settings;
 use App\Livewire\Admin\Shifts;
 use App\Livewire\Employee\CheckIn;
+use App\Livewire\Employee\FacePhoto;
 use App\Livewire\Employee\History;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
@@ -37,9 +39,11 @@ Route::middleware(['auth', EnsureUserHasRole::class.':admin'])->prefix('admin')-
 Route::middleware(['auth', 'throttle:attendance', EnsureUserHasRole::class.':employee'])->group(function () {
     Route::get('absen', CheckIn::class)->name('attendance.check-in');
     Route::get('riwayat', History::class)->name('attendance.history');
+    Route::get('wajah', FacePhoto::class)->name('attendance.face');
 });
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('wajah/{user}/foto', FacePhotoController::class)->name('attendance.face-photo');
     Route::redirect('settings', 'settings/profile');
 
     Volt::route('settings/profile', 'settings.profile')->name('settings.profile');

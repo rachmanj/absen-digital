@@ -27,7 +27,10 @@
                         </td>
                         <td class="px-4 py-3">{{ $employee->office?->name ?? '—' }}</td>
                         <td class="px-4 py-3">{{ $employee->shift?->name ?? '—' }}</td>
-                        <td class="px-4 py-3">{{ $employee->is_active ? 'Aktif' : 'Nonaktif' }}</td>
+                        <td class="px-4 py-3">
+                            {{ $employee->is_active ? 'Aktif' : 'Nonaktif' }}
+                            <div class="text-xs text-zinc-500">{{ $employee->face_photo ? 'Foto wajah ada' : 'Foto wajah belum ada' }}</div>
+                        </td>
                         <td class="px-4 py-3 text-right">
                             <flux:button size="sm" wire:click="edit({{ $employee->id }})">Ubah</flux:button>
                         </td>

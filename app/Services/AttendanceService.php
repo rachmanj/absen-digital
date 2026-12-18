@@ -26,6 +26,7 @@ class AttendanceService
     public function __construct(
         private QrTokenService $qrTokens,
         private GeoService $geo,
+        private FaceMatchService $faces,
     ) {}
 
     public function currentAttendance(User $user, ?Carbon $now = null): ?Attendance
@@ -56,7 +57,7 @@ class AttendanceService
         return $this->consumeQr($office, $payload, fn () => $this->checkOut($user, $office, AttendanceMethod::Qr, $request));
     }
 
-    public function checkInWithSelfie(User $user, float $latitude, float $longitude, float $accuracy, string $photo, Request $request): Attendance
+    public function checkInWithSelfie(User $user, float $latitude, float $longitude, float $accuracy, string $photo, Request $request, ?array $faceDescriptor = null, bool $faceMeasured = false): Attendance
     {
         $office = $this->prepare($user);
         $distance = $this->assertSelfieLocation($office, $latitude, $longitude, $accuracy);
@@ -69,6 +70,7 @@ class AttendanceService
                 'check_in_accuracy' => $accuracy,
                 'check_in_distance' => $distance,
                 'check_in_photo' => $path,
+                'check_in_face_confidence' => $faceMeasured ? $this->faces->confidence($user->face_descriptor, $faceDescriptor) : null,
             ]);
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($path);
@@ -77,7 +79,7 @@ class AttendanceService
         }
     }
 
-    public function checkOutWithSelfie(User $user, float $latitude, float $longitude, float $accuracy, string $photo, Request $request): Attendance
+    public function checkOutWithSelfie(User $user, float $latitude, float $longitude, float $accuracy, string $photo, Request $request, ?array $faceDescriptor = null, bool $faceMeasured = false): Attendance
     {
         $office = $this->prepare($user);
         $distance = $this->assertSelfieLocation($office, $latitude, $longitude, $accuracy);
@@ -90,6 +92,7 @@ class AttendanceService
                 'check_out_accuracy' => $accuracy,
                 'check_out_distance' => $distance,
                 'check_out_photo' => $path,
+                'check_out_face_confidence' => $faceMeasured ? $this->faces->confidence($user->face_descriptor, $faceDescriptor) : null,
             ]);
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($path);

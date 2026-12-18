@@ -12,6 +12,7 @@ use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\User;
 use App\Services\AttendanceService;
+use App\Services\FaceMatchService;
 use App\Services\GeoService;
 use App\Services\QrTokenService;
 use App\Services\ReportService;
@@ -61,6 +62,27 @@ it('accepts a current qr token and rejects an expired or foreign one', function 
 
     expect(fn () => $service->checkInWithQr($other, $foreign, request()))
         ->toThrow(AttendanceException::class);
+});
+
+it('stores how closely a selfie matches the employee face photo', function () {
+    $reference = array_fill(0, FaceMatchService::DIMENSIONS, 0.1);
+    $user = User::factory()->employee()->create([
+        'face_descriptor' => $reference,
+    ]);
+    $service = app(AttendanceService::class);
+    $photo = selfieDataUrl();
+
+    $matched = $service->checkInWithSelfie($user, -6.2, 106.816666, 12, $photo, request(), $reference, true);
+
+    expect($matched->check_in_face_confidence)->toBe(100);
+
+    $different = $reference;
+    $different[0] = 2;
+
+    $miss = $service->checkOutWithSelfie($user, -6.2, 106.816666, 12, $photo, request(), $different, true);
+
+    expect($miss->check_out_face_confidence)->toBe(0)
+        ->and(app(FaceMatchService::class)->confidence(null, $reference))->toBeNull();
 });
 
 it('rejects a selfie without a photo, outside the office, or with poor gps accuracy', function () {

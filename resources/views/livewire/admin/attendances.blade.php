@@ -98,12 +98,18 @@
                             @endif
                         </td>
                         <td class="px-4 py-3">
-                            <div class="flex flex-col gap-1">
+                            <div class="flex flex-col gap-2">
                                 @if ($row->check_in_photo)
-                                    <a class="text-sm underline" href="{{ route('admin.attendances.photo', [$row, 'check-in']) }}" target="_blank">Foto masuk</a>
+                                    <div>
+                                        <a class="text-sm underline" href="{{ route('admin.attendances.photo', [$row, 'check-in']) }}" target="_blank">Foto masuk</a>
+                                        @include('livewire.admin.partials.face-confidence', ['confidence' => $row->check_in_face_confidence, 'enrolled' => filled($row->user?->face_descriptor)])
+                                    </div>
                                 @endif
                                 @if ($row->check_out_photo)
-                                    <a class="text-sm underline" href="{{ route('admin.attendances.photo', [$row, 'check-out']) }}" target="_blank">Foto pulang</a>
+                                    <div>
+                                        <a class="text-sm underline" href="{{ route('admin.attendances.photo', [$row, 'check-out']) }}" target="_blank">Foto pulang</a>
+                                        @include('livewire.admin.partials.face-confidence', ['confidence' => $row->check_out_face_confidence, 'enrolled' => filled($row->user?->face_descriptor)])
+                                    </div>
                                 @endif
                                 @if (! $row->check_in_photo && ! $row->check_out_photo)
                                     —

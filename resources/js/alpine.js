@@ -1,3 +1,5 @@
+import { describeFace } from './face';
+
 document.addEventListener('alpine:init', () => {
     Alpine.data('officeMap', (lat, lng, radius) => ({
         map: null,
@@ -143,14 +145,103 @@ document.addEventListener('alpine:init', () => {
                 this.$refs.video.classList.add('hidden');
             }
         },
-        submit() {
+        async submit() {
             if (this.lat === null || ! this.preview) {
                 this.status = 'Lokasi dan foto selfie wajib ada.';
 
                 return;
             }
 
-            this.$wire.submitSelfie(this.lat, this.lng, this.accuracy, this.preview);
+            this.status = 'Mengenali wajah...';
+            let descriptor = [];
+            let measured = false;
+
+            try {
+                descriptor = await describeFace(this.preview) ?? [];
+                measured = true;
+            } catch (error) {
+                this.status = 'Model wajah tidak termuat. Absen dikirim tanpa skor.';
+            }
+
+            await this.$wire.submitSelfie(this.lat, this.lng, this.accuracy, this.preview, descriptor, measured);
+        },
+        destroy() {
+            this.stopCamera();
+        },
+    }));
+
+    Alpine.data('faceEnroll', () => ({
+        preview: null,
+        stream: null,
+        cameraOn: false,
+        status: 'Unggah foto wajah, atau ambil dari kamera depan.',
+        async onFile(event) {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+
+            if (! file) {
+                return;
+            }
+
+            const dataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error('Foto tidak bisa dibaca.'));
+                reader.readAsDataURL(file);
+            });
+
+            await this.enroll(dataUrl);
+        },
+        async openCamera() {
+            try {
+                this.stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user' },
+                    audio: false,
+                });
+                this.$refs.video.srcObject = this.stream;
+                this.$refs.video.classList.remove('hidden');
+                this.cameraOn = true;
+                this.status = 'Posisikan wajah, lalu pakai foto ini.';
+            } catch (error) {
+                this.status = 'Kamera depan tidak bisa dipakai.';
+            }
+        },
+        async capture() {
+            const video = this.$refs.video;
+            const canvas = this.$refs.canvas;
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            this.stopCamera();
+            await this.enroll(canvas.toDataURL('image/jpeg', 0.72));
+        },
+        async enroll(dataUrl) {
+            this.preview = dataUrl;
+            this.status = 'Mengenali wajah...';
+
+            try {
+                const descriptor = await describeFace(dataUrl);
+
+                if (! descriptor) {
+                    this.status = 'Wajah tidak terdeteksi. Gunakan foto yang lebih jelas.';
+
+                    return;
+                }
+
+                await this.$wire.save(dataUrl, descriptor);
+                this.status = 'Foto wajah tersimpan.';
+            } catch (error) {
+                this.status = 'Model pengenalan wajah gagal dimuat. Muat ulang halaman lalu coba lagi.';
+            }
+        },
+        stopCamera() {
+            this.stream?.getTracks().forEach((track) => track.stop());
+            this.stream = null;
+            this.cameraOn = false;
+            if (this.$refs.video) {
+                this.$refs.video.srcObject = null;
+                this.$refs.video.classList.add('hidden');
+            }
         },
         destroy() {
             this.stopCamera();

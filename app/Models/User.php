@@ -26,11 +26,14 @@ class User extends Authenticatable
         'office_id',
         'shift_id',
         'is_active',
+        'face_photo',
+        'face_descriptor',
     ];
 
     protected $hidden = [
         'password',
         'remember_token',
+        'face_descriptor',
     ];
 
     protected function casts(): array
@@ -40,6 +43,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => Role::class,
             'is_active' => 'boolean',
+            'face_descriptor' => 'array',
         ];
     }
 

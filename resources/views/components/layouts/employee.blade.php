@@ -9,6 +9,7 @@
             <nav class="flex items-center gap-4 text-sm">
                 <a href="{{ route('attendance.check-in') }}" class="{{ request()->routeIs('attendance.check-in') ? 'font-semibold' : '' }}" wire:navigate>Absen</a>
                 <a href="{{ route('attendance.history') }}" class="{{ request()->routeIs('attendance.history') ? 'font-semibold' : '' }}" wire:navigate>Riwayat</a>
+                <a href="{{ route('attendance.face') }}" class="{{ request()->routeIs('attendance.face') ? 'font-semibold' : '' }}" wire:navigate>Wajah</a>
                 <a href="{{ route('settings.password') }}" class="{{ request()->routeIs('settings.password') ? 'font-semibold' : '' }}" wire:navigate>Sandi</a>
                 <x-theme-toggle />
                 <form method="POST" action="{{ route('logout') }}">
