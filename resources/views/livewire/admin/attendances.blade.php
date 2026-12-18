@@ -30,6 +30,7 @@
                     <th class="px-4 py-3 font-medium">Tanggal</th>
                     <th class="px-4 py-3 font-medium">Masuk</th>
                     <th class="px-4 py-3 font-medium">Pulang</th>
+                    <th class="px-4 py-3 font-medium">Metode</th>
                     <th class="px-4 py-3 font-medium">Status</th>
                     <th class="px-4 py-3 font-medium">Bukti selfie</th>
                 </tr>
@@ -49,17 +50,43 @@
                         </td>
                         <td class="px-4 py-3">
                             {{ $row->checkInLocal()?->format('H:i') ?? '—' }}
-                            <div class="text-xs text-zinc-500">{{ $row->check_in_method?->label() }}</div>
                             @if ($row->check_in_distance !== null)
                                 <div class="text-xs text-zinc-500">{{ $row->check_in_distance }} m</div>
                             @endif
                         </td>
                         <td class="px-4 py-3">
                             {{ $row->checkOutLocal()?->format('H:i') ?? '—' }}
-                            <div class="text-xs text-zinc-500">{{ $row->check_out_method?->label() }}</div>
                             @if ($row->check_out_distance !== null)
                                 <div class="text-xs text-zinc-500">{{ $row->check_out_distance }} m</div>
                             @endif
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="flex flex-col gap-1.5">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-xs text-zinc-500">Masuk</span>
+                                    @if ($row->check_in_method)
+                                        <span @class([
+                                            'rounded-md px-2 py-0.5 text-xs font-medium',
+                                            'bg-cyan-100 text-cyan-900 dark:bg-cyan-950 dark:text-cyan-200' => $row->check_in_method === \App\Enums\AttendanceMethod::Qr,
+                                            'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' => $row->check_in_method === \App\Enums\AttendanceMethod::Selfie,
+                                        ])>{{ $row->check_in_method->label() }}</span>
+                                    @else
+                                        <span class="text-xs text-zinc-400">—</span>
+                                    @endif
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-xs text-zinc-500">Pulang</span>
+                                    @if ($row->check_out_method)
+                                        <span @class([
+                                            'rounded-md px-2 py-0.5 text-xs font-medium',
+                                            'bg-cyan-100 text-cyan-900 dark:bg-cyan-950 dark:text-cyan-200' => $row->check_out_method === \App\Enums\AttendanceMethod::Qr,
+                                            'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' => $row->check_out_method === \App\Enums\AttendanceMethod::Selfie,
+                                        ])>{{ $row->check_out_method->label() }}</span>
+                                    @else
+                                        <span class="text-xs text-zinc-400">—</span>
+                                    @endif
+                                </div>
+                            </div>
                         </td>
                         <td class="px-4 py-3">
                             {{ $row->status?->label() ?? '—' }}
@@ -86,7 +113,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-4 py-8 text-center text-zinc-500">Tidak ada absen pada filter ini.</td>
+                        <td colspan="7" class="px-4 py-8 text-center text-zinc-500">Tidak ada absen pada filter ini.</td>
                     </tr>
                 @endforelse
             </tbody>

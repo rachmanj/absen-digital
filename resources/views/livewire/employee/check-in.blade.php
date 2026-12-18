@@ -65,9 +65,9 @@
                 <span class="block text-lg font-semibold text-cyan-950 dark:text-cyan-50">Scan QR Kantor</span>
                 <span class="mt-1 block text-sm text-cyan-800 dark:text-cyan-200">Pindai QR yang tampil di layar kiosk kantor.</span>
             </button>
-            <button type="button" wire:click="$set('phase', 'selfie')" class="rounded-2xl border border-orange-200 border-l-4 border-l-orange-500 bg-orange-50 px-5 py-4 text-left dark:border-orange-900 dark:bg-orange-950">
-                <span class="block text-lg font-semibold text-orange-950 dark:text-orange-50">Selfie + Lokasi</span>
-                <span class="mt-1 block text-sm text-orange-800 dark:text-orange-200">Foto wajah dan GPS harus berada di dalam radius kantor.</span>
+            <button type="button" wire:click="$set('phase', 'selfie')" class="rounded-2xl border border-emerald-200 border-l-4 border-l-emerald-500 bg-emerald-50 px-5 py-4 text-left dark:border-emerald-900 dark:bg-emerald-950">
+                <span class="block text-lg font-semibold text-emerald-950 dark:text-emerald-50">Selfie + Lokasi</span>
+                <span class="mt-1 block text-sm text-emerald-800 dark:text-emerald-200">Foto wajah dan GPS harus berada di dalam radius kantor.</span>
             </button>
         @endif
 
@@ -85,9 +85,9 @@
                 <video x-ref="video" class="hidden w-full rounded-2xl bg-black" autoplay playsinline></video>
                 <canvas x-ref="canvas" class="hidden"></canvas>
                 <img x-show="preview" :src="preview" alt="Pratinjau selfie" class="w-full rounded-2xl" />
-                <button type="button" class="w-full rounded-xl bg-orange-600 px-4 py-3 font-medium text-white disabled:opacity-50" x-show="!preview" x-bind:disabled="!ready" @click="openCamera()">Buka kamera</button>
-                <button type="button" class="w-full rounded-xl bg-orange-600 px-4 py-3 font-medium text-white" x-show="cameraOn" @click="capture()">Ambil foto</button>
-                <button type="button" class="w-full rounded-xl bg-orange-600 px-4 py-3 font-medium text-white" x-show="preview" wire:loading.attr="disabled" wire:target="submitSelfie" @click="submit()">Kirim absen</button>
+                <button type="button" class="w-full rounded-xl bg-emerald-600 px-4 py-3 font-medium text-white disabled:opacity-50" x-show="!preview" x-bind:disabled="!ready" @click="openCamera()">Buka kamera</button>
+                <button type="button" class="w-full rounded-xl bg-emerald-600 px-4 py-3 font-medium text-white" x-show="cameraOn" @click="capture()">Ambil foto</button>
+                <button type="button" class="w-full rounded-xl bg-emerald-600 px-4 py-3 font-medium text-white" x-show="preview" wire:loading.attr="disabled" wire:target="submitSelfie" @click="submit()">Kirim absen</button>
                 <button type="button" class="text-sm underline" wire:click="$set('phase', 'choose')">Pilih cara lain</button>
             </div>
         @endif
