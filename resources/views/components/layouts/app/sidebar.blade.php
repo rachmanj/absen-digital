@@ -19,6 +19,7 @@
                         <flux:navlist.item icon="clock" :href="route('admin.shifts')" :current="request()->routeIs('admin.shifts')" wire:navigate>Shift</flux:navlist.item>
                         <flux:navlist.item icon="users" :href="route('admin.employees')" :current="request()->routeIs('admin.employees')" wire:navigate>Karyawan</flux:navlist.item>
                         <flux:navlist.item icon="clipboard-document-list" :href="route('admin.attendances')" :current="request()->routeIs('admin.attendances')" wire:navigate>Absensi</flux:navlist.item>
+                        <flux:navlist.item icon="table-cells" :href="route('admin.attendance-sheet')" :current="request()->routeIs('admin.attendance-sheet')" wire:navigate>Rekap Absensi</flux:navlist.item>
                         <flux:navlist.item icon="chart-bar" :href="route('admin.reports')" :current="request()->routeIs('admin.reports')" wire:navigate>Laporan</flux:navlist.item>
                         <flux:navlist.item icon="adjustments-horizontal" :href="route('admin.settings')" :current="request()->routeIs('admin.settings')" wire:navigate>Pengaturan</flux:navlist.item>
                     @else

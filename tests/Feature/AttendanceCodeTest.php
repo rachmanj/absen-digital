@@ -140,8 +140,12 @@ it('keeps an admin override when checkout recalculates the day', function () {
         ->set('from', '2026-12-16')
         ->set('to', '2026-12-16')
         ->call('openOverride', $user->id, '2026-12-16')
+        ->assertSee('1901')
         ->set('overrideCode', 'XX')
         ->set('overrideReason', 'Koreksi HR')
+        ->call('saveOverride')
+        ->assertHasErrors(['overrideCode'])
+        ->set('overrideCode', '1901')
         ->call('saveOverride')
         ->assertHasNoErrors();
 
@@ -150,7 +154,7 @@ it('keeps an admin override when checkout recalculates the day', function () {
 
     $code = AttendanceCode::query()->where('user_id', $user->id)->whereDate('work_date', '2026-12-16')->first();
 
-    expect($code->final_code)->toBe('XX')
+    expect($code->final_code)->toBe('1901')
         ->and($code->is_overridden)->toBeTrue()
         ->and($code->override_reason)->toBe('Koreksi HR');
 });

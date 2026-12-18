@@ -5,8 +5,10 @@ namespace App\Livewire\Admin;
 use App\Enums\AttendanceMethod;
 use App\Models\Attendance;
 use App\Models\AttendanceCode;
+use App\Models\MatrixRule;
 use App\Models\Office;
 use App\Models\User;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -72,7 +74,7 @@ class Attendances extends Component
     public function saveOverride(): void
     {
         $data = $this->validate([
-            'overrideCode' => ['required', 'string', 'max:20'],
+            'overrideCode' => ['required', 'string', Rule::in($this->codeOptions())],
             'overrideReason' => ['required', 'string', 'max:500'],
         ]);
 
@@ -164,6 +166,30 @@ class Attendances extends Component
                 : null,
             'offices' => Office::query()->orderBy('name')->get(),
             'methods' => AttendanceMethod::cases(),
+            'codeOptions' => $this->codeOptions(),
         ]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function codeOptions(): array
+    {
+        return MatrixRule::query()
+            ->whereNotNull('code')
+            ->distinct()
+            ->pluck('code')
+            ->merge(['1901', '1902', '1903', '1904', '1905', '1906'])
+            ->merge(
+                AttendanceCode::query()
+                    ->whereNotNull('final_code')
+                    ->distinct()
+                    ->pluck('final_code')
+            )
+            ->filter(fn ($code) => filled($code))
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
     }
 }

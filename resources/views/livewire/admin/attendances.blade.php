@@ -182,7 +182,12 @@
         <form wire:submit="saveOverride" class="space-y-4">
             <h2 class="text-lg font-semibold">Ubah kode absensi</h2>
             <p class="text-sm text-zinc-500">Kode ini tidak ditimpa saat absen dihitung ulang.</p>
-            <flux:input wire:model="overrideCode" label="Kode" maxlength="20" required />
+            <flux:select wire:model="overrideCode" label="Kode" required>
+                <option value="">Pilih kode</option>
+                @foreach ($codeOptions as $option)
+                    <option value="{{ $option }}">{{ $option }}</option>
+                @endforeach
+            </flux:select>
             <flux:textarea wire:model="overrideReason" label="Alasan" required />
             <div class="flex justify-end gap-2">
                 <flux:button type="button" wire:click="$set('showOverride', false)">Batal</flux:button>
