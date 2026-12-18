@@ -28,12 +28,16 @@ class User extends Authenticatable
         'is_active',
         'face_photo',
         'face_descriptor',
+        'face_photo_pending',
+        'face_descriptor_pending',
+        'face_submitted_at',
     ];
 
     protected $hidden = [
         'password',
         'remember_token',
         'face_descriptor',
+        'face_descriptor_pending',
     ];
 
     protected function casts(): array
@@ -44,6 +48,8 @@ class User extends Authenticatable
             'role' => Role::class,
             'is_active' => 'boolean',
             'face_descriptor' => 'array',
+            'face_descriptor_pending' => 'array',
+            'face_submitted_at' => 'datetime',
         ];
     }
 

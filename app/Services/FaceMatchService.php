@@ -16,23 +16,69 @@ class FaceMatchService
 
     private const MATCH_DISTANCE = 0.6;
 
-    public function enroll(User $user, string $photo, array $descriptor): void
+    public function submit(User $user, string $photo, array $descriptor): void
     {
+        if ($this->hasPending($user)) {
+            throw new AttendanceException('Pengajuan foto wajah masih menunggu persetujuan admin.');
+        }
+
         if (! $this->isDescriptor($descriptor)) {
             throw new AttendanceException('Wajah tidak terdeteksi. Unggah foto wajah yang jelas dan menghadap kamera.');
         }
 
         $path = $this->storePhoto($user, $photo);
-        $previous = $user->face_photo;
 
         $user->update([
-            'face_photo' => $path,
-            'face_descriptor' => array_map(fn (mixed $value): float => round((float) $value, 6), $descriptor),
+            'face_photo_pending' => $path,
+            'face_descriptor_pending' => $this->normalize($descriptor),
+            'face_submitted_at' => now(),
+        ]);
+    }
+
+    public function approve(User $user): void
+    {
+        if (! $this->hasPending($user) || ! $this->isDescriptor($user->face_descriptor_pending)) {
+            throw new AttendanceException('Tidak ada pengajuan foto wajah.');
+        }
+
+        $previous = $user->face_photo;
+        $approvedPath = $user->face_photo_pending;
+
+        $user->update([
+            'face_photo' => $approvedPath,
+            'face_descriptor' => $user->face_descriptor_pending,
+            'face_photo_pending' => null,
+            'face_descriptor_pending' => null,
+            'face_submitted_at' => null,
         ]);
 
-        if (is_string($previous) && $previous !== '' && $previous !== $path) {
+        if (is_string($previous) && $previous !== '' && $previous !== $approvedPath) {
             Storage::disk('local')->delete($previous);
         }
+    }
+
+    public function reject(User $user): void
+    {
+        if (! $this->hasPending($user)) {
+            throw new AttendanceException('Tidak ada pengajuan foto wajah.');
+        }
+
+        $pending = $user->face_photo_pending;
+
+        $user->update([
+            'face_photo_pending' => null,
+            'face_descriptor_pending' => null,
+            'face_submitted_at' => null,
+        ]);
+
+        if (is_string($pending) && $pending !== '') {
+            Storage::disk('local')->delete($pending);
+        }
+    }
+
+    public function hasPending(User $user): bool
+    {
+        return is_string($user->face_photo_pending) && $user->face_photo_pending !== '';
     }
 
     /**
@@ -77,6 +123,15 @@ class FaceMatchService
         }
 
         return true;
+    }
+
+    /**
+     * @param  list<mixed>  $descriptor
+     * @return list<float>
+     */
+    private function normalize(array $descriptor): array
+    {
+        return array_map(fn (mixed $value): float => round((float) $value, 6), $descriptor);
     }
 
     private function storePhoto(User $user, string $photo): string

@@ -52,7 +52,9 @@
         </div>
     @endif
 
-    @if (! $user->face_photo)
+    @if ($user->face_photo_pending && ! $user->face_photo)
+        <p class="text-sm text-amber-700 dark:text-amber-300">Foto wajah menunggu persetujuan admin. Selfie belum dibandingkan sampai disetujui.</p>
+    @elseif (! $user->face_photo)
         <p class="text-sm text-zinc-500">Belum ada foto acuan. <a href="{{ route('attendance.face') }}" class="font-medium text-emerald-700 underline dark:text-emerald-300" wire:navigate>Unggah foto wajah</a> supaya selfie bisa dikenali.</p>
     @endif
 

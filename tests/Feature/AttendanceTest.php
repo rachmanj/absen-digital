@@ -3,6 +3,7 @@
 use App\Enums\AttendanceMethod;
 use App\Enums\AttendanceStatus;
 use App\Exceptions\AttendanceException;
+use App\Livewire\Admin\Employees;
 use App\Livewire\Admin\Reports;
 use App\Livewire\Admin\Settings;
 use App\Livewire\Employee\CheckIn;
@@ -62,6 +63,54 @@ it('accepts a current qr token and rejects an expired or foreign one', function 
 
     expect(fn () => $service->checkInWithQr($other, $foreign, request()))
         ->toThrow(AttendanceException::class);
+});
+
+it('keeps a replacement face photo pending until an admin approves it', function () {
+    $current = array_fill(0, FaceMatchService::DIMENSIONS, 0.1);
+    $user = User::factory()->employee()->create([
+        'face_photo' => 'faces/existing.jpg',
+        'face_descriptor' => $current,
+    ]);
+    Storage::disk('local')->put('faces/existing.jpg', 'old');
+
+    $faces = app(FaceMatchService::class);
+    $replacement = array_fill(0, FaceMatchService::DIMENSIONS, 0.4);
+    $faces->submit($user, selfieDataUrl(), $replacement);
+    $user->refresh();
+    $pendingPath = $user->face_photo_pending;
+
+    expect($user->face_descriptor[0])->toEqual(0.1)
+        ->and($pendingPath)->not->toBeNull();
+
+    expect(fn () => $faces->submit($user, selfieDataUrl(), $replacement))
+        ->toThrow(AttendanceException::class, 'menunggu persetujuan');
+
+    $admin = User::factory()->admin()->create();
+
+    Livewire::actingAs($admin)
+        ->test(Employees::class)
+        ->call('rejectFace', $user->id);
+
+    $user->refresh();
+
+    expect($user->face_photo_pending)->toBeNull()
+        ->and($user->face_descriptor[0])->toEqual(0.1)
+        ->and(Storage::disk('local')->exists($pendingPath))->toBeFalse();
+
+    $faces->submit($user, selfieDataUrl(), $replacement);
+    $user->refresh();
+    $pendingPath = $user->face_photo_pending;
+
+    Livewire::actingAs($admin)
+        ->test(Employees::class)
+        ->call('approveFace', $user->id);
+
+    $user->refresh();
+
+    expect($user->face_photo)->toBe($pendingPath)
+        ->and($user->face_descriptor[0])->toEqual(0.4)
+        ->and($user->face_photo_pending)->toBeNull()
+        ->and(Storage::disk('local')->exists('faces/existing.jpg'))->toBeFalse();
 });
 
 it('stores how closely a selfie matches the employee face photo', function () {

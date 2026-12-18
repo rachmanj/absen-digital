@@ -3,9 +3,11 @@
 namespace App\Livewire\Admin;
 
 use App\Enums\Role;
+use App\Exceptions\AttendanceException;
 use App\Models\Office;
 use App\Models\Shift;
 use App\Models\User;
+use App\Services\FaceMatchService;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -37,6 +39,8 @@ class Employees extends Component
     public string $shift_id = '';
 
     public bool $is_active = true;
+
+    public string $faceMessage = '';
 
     public function create(): void
     {
@@ -100,6 +104,16 @@ class Employees extends Component
         $this->resetForm();
     }
 
+    public function approveFace(int $userId, FaceMatchService $faces): void
+    {
+        $this->reviewFace($userId, fn (User $user) => $faces->approve($user));
+    }
+
+    public function rejectFace(int $userId, FaceMatchService $faces): void
+    {
+        $this->reviewFace($userId, fn (User $user) => $faces->reject($user));
+    }
+
     public function render()
     {
         return view('livewire.admin.employees', [
@@ -107,6 +121,17 @@ class Employees extends Component
             'offices' => Office::query()->orderBy('name')->get(),
             'shifts' => Shift::query()->orderBy('name')->get(),
         ]);
+    }
+
+    private function reviewFace(int $userId, callable $review): void
+    {
+        $this->faceMessage = '';
+
+        try {
+            $review($this->employeesQuery()->findOrFail($userId));
+        } catch (AttendanceException $exception) {
+            $this->faceMessage = $exception->getMessage();
+        }
     }
 
     private function employeesQuery()

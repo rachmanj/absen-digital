@@ -7,6 +7,10 @@
         <flux:button variant="primary" wire:click="create">Tambah karyawan</flux:button>
     </div>
 
+    @if ($faceMessage)
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{{ $faceMessage }}</div>
+    @endif
+
     <div class="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700">
         <table class="min-w-full text-sm">
             <thead class="bg-zinc-50 text-left dark:bg-zinc-900">
@@ -29,10 +33,28 @@
                         <td class="px-4 py-3">{{ $employee->shift?->name ?? '—' }}</td>
                         <td class="px-4 py-3">
                             {{ $employee->is_active ? 'Aktif' : 'Nonaktif' }}
-                            <div class="text-xs text-zinc-500">{{ $employee->face_photo ? 'Foto wajah ada' : 'Foto wajah belum ada' }}</div>
+                            <div class="text-xs text-zinc-500">
+                                @if ($employee->face_photo)
+                                    Foto acuan ada
+                                @else
+                                    Foto acuan belum ada
+                                @endif
+                                @if ($employee->face_photo_pending)
+                                    · menunggu persetujuan
+                                @endif
+                            </div>
+                            @if ($employee->face_photo_pending)
+                                <img src="{{ route('attendance.face-photo', ['user' => $employee, 'status' => 'pending']) }}" alt="Pengajuan foto {{ $employee->name }}" class="mt-2 h-16 w-16 rounded-lg object-cover" />
+                            @endif
                         </td>
                         <td class="px-4 py-3 text-right">
-                            <flux:button size="sm" wire:click="edit({{ $employee->id }})">Ubah</flux:button>
+                            <div class="flex flex-wrap justify-end gap-2">
+                                @if ($employee->face_photo_pending)
+                                    <flux:button size="sm" variant="primary" wire:click="approveFace({{ $employee->id }})" wire:confirm="Jadikan foto ini sebagai acuan wajah?">Setujui</flux:button>
+                                    <flux:button size="sm" wire:click="rejectFace({{ $employee->id }})" wire:confirm="Tolak pengajuan foto wajah ini?">Tolak</flux:button>
+                                @endif
+                                <flux:button size="sm" wire:click="edit({{ $employee->id }})">Ubah</flux:button>
+                            </div>
                         </td>
                     </tr>
                 @empty

@@ -229,7 +229,7 @@ document.addEventListener('alpine:init', () => {
                 }
 
                 await this.$wire.save(dataUrl, descriptor);
-                this.status = 'Foto wajah tersimpan.';
+                this.status = 'Foto dikirim. Menunggu persetujuan admin.';
             } catch (error) {
                 this.status = 'Model pengenalan wajah gagal dimuat. Muat ulang halaman lalu coba lagi.';
             }
