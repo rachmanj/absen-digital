@@ -15,6 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
@@ -27,6 +28,7 @@ class AttendanceService
         private QrTokenService $qrTokens,
         private GeoService $geo,
         private FaceMatchService $faces,
+        private AttendanceCodeEngine $codes,
     ) {}
 
     public function currentAttendance(User $user, ?Carbon $now = null): ?Attendance
@@ -46,15 +48,19 @@ class AttendanceService
     public function checkInWithQr(User $user, string $payload, Request $request): Attendance
     {
         $office = $this->prepare($user);
+        $attendance = $this->consumeQr($office, $payload, fn () => $this->checkIn($user, $office, AttendanceMethod::Qr, $request));
+        $this->recordCode($user, $attendance);
 
-        return $this->consumeQr($office, $payload, fn () => $this->checkIn($user, $office, AttendanceMethod::Qr, $request));
+        return $attendance;
     }
 
     public function checkOutWithQr(User $user, string $payload, Request $request): Attendance
     {
         $office = $this->prepare($user);
+        $attendance = $this->consumeQr($office, $payload, fn () => $this->checkOut($user, $office, AttendanceMethod::Qr, $request));
+        $this->recordCode($user, $attendance);
 
-        return $this->consumeQr($office, $payload, fn () => $this->checkOut($user, $office, AttendanceMethod::Qr, $request));
+        return $attendance;
     }
 
     public function checkInWithSelfie(User $user, float $latitude, float $longitude, float $accuracy, string $photo, Request $request, ?array $faceDescriptor = null, bool $faceMeasured = false): Attendance
@@ -64,7 +70,7 @@ class AttendanceService
         $path = $this->storePhoto($user, $photo);
 
         try {
-            return $this->checkIn($user, $office, AttendanceMethod::Selfie, $request, [
+            $attendance = $this->checkIn($user, $office, AttendanceMethod::Selfie, $request, [
                 'check_in_lat' => $latitude,
                 'check_in_lng' => $longitude,
                 'check_in_accuracy' => $accuracy,
@@ -77,6 +83,10 @@ class AttendanceService
 
             throw $exception;
         }
+
+        $this->recordCode($user, $attendance);
+
+        return $attendance;
     }
 
     public function checkOutWithSelfie(User $user, float $latitude, float $longitude, float $accuracy, string $photo, Request $request, ?array $faceDescriptor = null, bool $faceMeasured = false): Attendance
@@ -86,7 +96,7 @@ class AttendanceService
         $path = $this->storePhoto($user, $photo);
 
         try {
-            return $this->checkOut($user, $office, AttendanceMethod::Selfie, $request, [
+            $attendance = $this->checkOut($user, $office, AttendanceMethod::Selfie, $request, [
                 'check_out_lat' => $latitude,
                 'check_out_lng' => $longitude,
                 'check_out_accuracy' => $accuracy,
@@ -99,6 +109,10 @@ class AttendanceService
 
             throw $exception;
         }
+
+        $this->recordCode($user, $attendance);
+
+        return $attendance;
     }
 
     public function attendanceDate(Shift $shift, Carbon $now): Carbon
@@ -317,6 +331,29 @@ class AttendanceService
             ->whereDate('date', $date->toDateString())
             ->orderByDesc('session')
             ->first();
+    }
+
+    private function recordCode(User $user, Attendance $attendance): void
+    {
+        $date = Carbon::parse($attendance->date->toDateString())->startOfDay();
+
+        try {
+            $this->codes->generateForUserDate($user, $date);
+        } catch (Throwable $exception) {
+            Log::error('Attendance code generation failed', [
+                'user_id' => $user->id,
+                'date' => $date->toDateString(),
+                'message' => $exception->getMessage(),
+            ]);
+
+            try {
+                $this->codes->recordFailure($user, $date, $exception);
+            } catch (Throwable $inner) {
+                Log::error('Attendance code failure trace could not be saved', [
+                    'message' => $inner->getMessage(),
+                ]);
+            }
+        }
     }
 
     private function isUniqueViolation(QueryException $exception): bool

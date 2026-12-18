@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Models\Office;
+use App\Models\Site;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -31,6 +32,8 @@ class Offices extends Component
 
     public string $timezone = 'Asia/Jakarta';
 
+    public string $site_code = '';
+
     public bool $is_active = true;
 
     public string $errorMessage = '';
@@ -51,6 +54,7 @@ class Offices extends Component
         $this->longitude = (string) $office->longitude;
         $this->radius_meters = $office->radius_meters;
         $this->timezone = $office->timezone ?: 'Asia/Jakarta';
+        $this->site_code = (string) $office->site_code;
         $this->is_active = $office->is_active;
         $this->errorMessage = '';
         $this->showForm = true;
@@ -65,8 +69,14 @@ class Offices extends Component
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'radius_meters' => ['required', 'integer', 'min:10', 'max:5000'],
             'timezone' => ['required', 'timezone'],
+            'site_code' => array_values(array_filter([
+                'nullable',
+                $this->site_code !== '' ? 'exists:sites,code' : null,
+            ])),
             'is_active' => ['boolean'],
         ]);
+
+        $data['site_code'] = $data['site_code'] ?: null;
 
         if ($this->editingId) {
             Office::query()->findOrFail($this->editingId)->update($data);
@@ -106,7 +116,8 @@ class Offices extends Component
     public function render()
     {
         return view('livewire.admin.offices', [
-            'offices' => Office::query()->orderBy('name')->paginate(10),
+            'offices' => Office::query()->with('site')->orderBy('name')->paginate(10),
+            'sites' => Site::query()->orderBy('code')->get(),
         ]);
     }
 
@@ -119,6 +130,7 @@ class Offices extends Component
         $this->longitude = '106.8166660';
         $this->radius_meters = 100;
         $this->timezone = 'Asia/Jakarta';
+        $this->site_code = '';
         $this->is_active = true;
         $this->resetValidation();
     }

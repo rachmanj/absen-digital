@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'hero' => [
+        'base_url' => env('HERO_BASE_URL', 'http://localhost:8080'),
+        'api_key' => env('HERO_API_KEY'),
+    ],
+
 ];

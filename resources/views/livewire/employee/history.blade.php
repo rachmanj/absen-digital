@@ -9,6 +9,7 @@
                 <p class="mt-2 text-sm">Masuk {{ $row->checkInLocal()?->format('H:i') ?? '—' }} · {{ $row->check_in_method?->label() ?? '—' }}</p>
                 <p class="text-sm">Pulang {{ $row->checkOutLocal()?->format('H:i') ?? '—' }} · {{ $row->check_out_method?->label() ?? '—' }}</p>
                 <p class="mt-2 text-sm">{{ $row->status?->label() }}@if ($row->late_minutes > 0) · terlambat {{ $row->late_minutes }} menit @endif</p>
+                <p class="mt-1 text-sm">Kode absensi {{ $codes->get($row->date->toDateString())?->final_code ?? '—' }}</p>
             </article>
         @empty
             <p class="text-sm text-zinc-500">Belum ada riwayat absen.</p>

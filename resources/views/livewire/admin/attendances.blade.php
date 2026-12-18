@@ -32,6 +32,7 @@
                     <th class="px-4 py-3 font-medium">Pulang</th>
                     <th class="px-4 py-3 font-medium">Metode</th>
                     <th class="px-4 py-3 font-medium">Status</th>
+                    <th class="px-4 py-3 font-medium">Kode</th>
                     <th class="px-4 py-3 font-medium">Bukti selfie</th>
                 </tr>
             </thead>
@@ -98,6 +99,19 @@
                             @endif
                         </td>
                         <td class="px-4 py-3">
+                            @php($code = $codes->get($row->user_id.'|'.$row->date->toDateString()))
+                            <div class="font-medium">{{ $code?->final_code ?? '—' }}</div>
+                            @if ($code?->is_overridden)
+                                <div class="text-xs text-zinc-500">Diubah admin</div>
+                            @endif
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                @if ($code)
+                                    <button type="button" class="text-xs underline" wire:click="openTrace({{ $code->id }})">Jejak</button>
+                                @endif
+                                <button type="button" class="text-xs underline" wire:click="openOverride({{ $row->user_id }}, '{{ $row->date->toDateString() }}')">Ubah kode</button>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3">
                             <div class="flex flex-col gap-2">
                                 @if ($row->check_in_photo)
                                     <div>
@@ -119,7 +133,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-4 py-8 text-center text-zinc-500">Tidak ada absen pada filter ini.</td>
+                        <td colspan="8" class="px-4 py-8 text-center text-zinc-500">Tidak ada absen pada filter ini.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -127,4 +141,67 @@
     </div>
 
     {{ $attendances->links() }}
+
+    @if ($unattended->isNotEmpty())
+        <div>
+            <h2 class="text-lg font-semibold">Kode tanpa absen masuk</h2>
+            <p class="text-sm text-zinc-500">Cuti atau lembur hari libur yang tidak punya baris absen pada filter ini.</p>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700">
+            <table class="min-w-full text-sm">
+                <thead class="bg-zinc-50 text-left dark:bg-zinc-900">
+                    <tr>
+                        <th class="px-4 py-3 font-medium">Karyawan</th>
+                        <th class="px-4 py-3 font-medium">Tanggal</th>
+                        <th class="px-4 py-3 font-medium">Kode</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($unattended as $code)
+                        <tr class="border-t border-zinc-200 dark:border-zinc-700" wire:key="unattended-{{ $code->id }}">
+                            <td class="px-4 py-3">
+                                <div class="font-medium">{{ $code->user?->name }}</div>
+                                <div class="text-xs text-zinc-500">{{ $code->user?->employee_code }}</div>
+                            </td>
+                            <td class="px-4 py-3">{{ $code->work_date->translatedFormat('d M Y') }}</td>
+                            <td class="px-4 py-3">
+                                <div class="font-medium">{{ $code->final_code ?? '—' }}</div>
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    <button type="button" class="text-xs underline" wire:click="openTrace({{ $code->id }})">Jejak</button>
+                                    <button type="button" class="text-xs underline" wire:click="openOverride({{ $code->user_id }}, '{{ $code->work_date->toDateString() }}')">Ubah kode</button>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+
+    <flux:modal wire:model="showOverride" class="md:w-lg">
+        <form wire:submit="saveOverride" class="space-y-4">
+            <h2 class="text-lg font-semibold">Ubah kode absensi</h2>
+            <p class="text-sm text-zinc-500">Kode ini tidak ditimpa saat absen dihitung ulang.</p>
+            <flux:input wire:model="overrideCode" label="Kode" maxlength="20" required />
+            <flux:textarea wire:model="overrideReason" label="Alasan" required />
+            <div class="flex justify-end gap-2">
+                <flux:button type="button" wire:click="$set('showOverride', false)">Batal</flux:button>
+                <flux:button type="submit" variant="primary">Simpan</flux:button>
+            </div>
+        </form>
+    </flux:modal>
+
+    <flux:modal wire:model="showTrace" class="md:w-lg">
+        <div class="space-y-4">
+            <h2 class="text-lg font-semibold">Jejak kode {{ $traceCode?->final_code ?? '—' }}</h2>
+            @forelse ($traceCode?->traces ?? [] as $trace)
+                <div class="rounded-lg border border-zinc-200 p-3 text-sm dark:border-zinc-700" wire:key="trace-{{ $trace->id }}">
+                    <div class="font-medium">{{ $trace->rule_key }}</div>
+                    <p class="mt-1 text-zinc-600 dark:text-zinc-300">{{ $trace->explanation }}</p>
+                </div>
+            @empty
+                <p class="text-sm text-zinc-500">Belum ada jejak.</p>
+            @endforelse
+        </div>
+    </flux:modal>
 </div>

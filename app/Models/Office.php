@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Database\Factories\OfficeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Office extends Model
@@ -20,6 +21,7 @@ class Office extends Model
         'longitude',
         'radius_meters',
         'timezone',
+        'site_code',
         'qr_secret',
         'qr_nonce',
         'is_active',
@@ -37,6 +39,11 @@ class Office extends Model
             'radius_meters' => 'integer',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function site(): BelongsTo
+    {
+        return $this->belongsTo(Site::class, 'site_code', 'code');
     }
 
     public function users(): HasMany

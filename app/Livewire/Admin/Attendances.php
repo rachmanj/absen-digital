@@ -4,7 +4,9 @@ namespace App\Livewire\Admin;
 
 use App\Enums\AttendanceMethod;
 use App\Models\Attendance;
+use App\Models\AttendanceCode;
 use App\Models\Office;
+use App\Models\User;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -26,6 +28,18 @@ class Attendances extends Component
 
     public string $search = '';
 
+    public bool $showOverride = false;
+
+    public ?int $overrideCodeId = null;
+
+    public string $overrideCode = '';
+
+    public string $overrideReason = '';
+
+    public bool $showTrace = false;
+
+    public ?int $traceCodeId = null;
+
     public function mount(): void
     {
         $this->from = now()->toDateString();
@@ -37,6 +51,50 @@ class Attendances extends Component
         if (in_array($property, ['from', 'to', 'officeId', 'method', 'search'], true)) {
             $this->resetPage();
         }
+    }
+
+    public function openOverride(int $userId, string $workDate): void
+    {
+        User::query()->findOrFail($userId);
+
+        $code = AttendanceCode::forUserDate($userId, $workDate);
+        if (! $code->exists) {
+            $code->is_overridden = false;
+            $code->save();
+        }
+
+        $this->overrideCodeId = $code->id;
+        $this->overrideCode = (string) ($code->final_code ?? $code->auto_code ?? '');
+        $this->overrideReason = (string) ($code->override_reason ?? '');
+        $this->showOverride = true;
+    }
+
+    public function saveOverride(): void
+    {
+        $data = $this->validate([
+            'overrideCode' => ['required', 'string', 'max:20'],
+            'overrideReason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $code = AttendanceCode::query()->findOrFail($this->overrideCodeId);
+        $code->update([
+            'final_code' => $data['overrideCode'],
+            'is_overridden' => true,
+            'override_reason' => $data['overrideReason'],
+        ]);
+        $code->traces()->create([
+            'rule_key' => 'override.admin',
+            'explanation' => $data['overrideReason'],
+            'inputs' => ['code' => $data['overrideCode'], 'admin_id' => auth()->id()],
+        ]);
+
+        $this->showOverride = false;
+    }
+
+    public function openTrace(int $codeId): void
+    {
+        $this->traceCodeId = $codeId;
+        $this->showTrace = true;
     }
 
     public function render()
@@ -63,8 +121,47 @@ class Attendances extends Component
             ->orderByDesc('check_in_at')
             ->paginate(15);
 
+        $userIds = $attendances->pluck('user_id')->unique()->filter()->values();
+        $dates = $attendances->pluck('date')->map(fn ($date) => $date->toDateString())->unique()->values();
+        $codes = ($userIds->isEmpty() || $dates->isEmpty())
+            ? collect()
+            : AttendanceCode::query()
+                ->with('traces')
+                ->whereIn('user_id', $userIds)
+                ->where(function ($query) use ($dates) {
+                    foreach ($dates as $date) {
+                        $query->orWhereDate('work_date', $date);
+                    }
+                })
+                ->get()
+                ->keyBy(fn (AttendanceCode $code) => $code->user_id.'|'.$code->work_date->toDateString());
+
+        $unattended = AttendanceCode::query()
+            ->with(['user.office', 'traces'])
+            ->when($this->from !== '', fn ($query) => $query->whereDate('work_date', '>=', $this->from))
+            ->when($this->to !== '', fn ($query) => $query->whereDate('work_date', '<=', $this->to))
+            ->when($this->officeId !== '', fn ($query) => $query->whereHas('user', fn ($user) => $user->where('office_id', $this->officeId)))
+            ->when($this->search !== '', function ($query) {
+                $term = '%'.$this->search.'%';
+                $query->whereHas('user', function ($user) use ($term) {
+                    $user->where('name', 'like', $term)
+                        ->orWhere('employee_code', 'like', $term);
+                });
+            })
+            ->whereDoesntHave('user.attendances', function ($query) {
+                $query->whereColumn('attendances.date', 'attendance_codes.work_date');
+            })
+            ->orderByDesc('work_date')
+            ->limit(50)
+            ->get();
+
         return view('livewire.admin.attendances', [
             'attendances' => $attendances,
+            'codes' => $codes,
+            'unattended' => $unattended,
+            'traceCode' => $this->traceCodeId
+                ? AttendanceCode::query()->with(['traces', 'user'])->find($this->traceCodeId)
+                : null,
             'offices' => Office::query()->orderBy('name')->get(),
             'methods' => AttendanceMethod::cases(),
         ]);

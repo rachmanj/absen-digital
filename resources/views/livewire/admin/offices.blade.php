@@ -16,6 +16,7 @@
             <thead class="bg-zinc-50 text-left dark:bg-zinc-900">
                 <tr>
                     <th class="px-4 py-3 font-medium">Nama</th>
+                    <th class="px-4 py-3 font-medium">Site</th>
                     <th class="px-4 py-3 font-medium">Radius</th>
                     <th class="px-4 py-3 font-medium">Status</th>
                     <th class="px-4 py-3 font-medium"></th>
@@ -28,6 +29,7 @@
                             <div class="font-medium">{{ $office->name }}</div>
                             <div class="text-xs text-zinc-500">{{ $office->address }}</div>
                         </td>
+                        <td class="px-4 py-3">{{ $office->site_code ?? '—' }}</td>
                         <td class="px-4 py-3">{{ $office->radius_meters }} m</td>
                         <td class="px-4 py-3">{{ $office->is_active ? 'Aktif' : 'Nonaktif' }}</td>
                         <td class="px-4 py-3">
@@ -43,7 +45,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="4" class="px-4 py-8 text-center text-zinc-500">Belum ada kantor.</td>
+                        <td colspan="5" class="px-4 py-8 text-center text-zinc-500">Belum ada kantor.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -72,6 +74,12 @@
                 <flux:input wire:model="latitude" label="Latitude" type="number" step="0.0000001" required />
                 <flux:input wire:model="longitude" label="Longitude" type="number" step="0.0000001" required />
             </div>
+            <flux:select wire:model="site_code" label="Kode site">
+                <option value="">Belum dihubungkan</option>
+                @foreach ($sites as $site)
+                    <option value="{{ $site->code }}">{{ $site->code }} — {{ $site->name }}</option>
+                @endforeach
+            </flux:select>
             <flux:select wire:model="timezone" label="Zona waktu">
                 <option value="Asia/Jakarta">Asia/Jakarta (WIB)</option>
                 <option value="Asia/Makassar">Asia/Makassar (WITA)</option>

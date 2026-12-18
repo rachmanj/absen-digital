@@ -16,12 +16,21 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->call([
+            SiteSeeder::class,
+            MatrixRuleSeeder::class,
+            SiteDaytypeCodeSeeder::class,
+            HolidayCalendarSeeder::class,
+        ]);
+
         $office = Office::query()->create([
             'name' => 'Kantor Pusat',
             'address' => 'Jakarta',
             'latitude' => -6.2000000,
             'longitude' => 106.8166660,
             'radius_meters' => 150,
+            'timezone' => 'Asia/Jakarta',
+            'site_code' => 'HO',
             'qr_secret' => Str::random(40),
             'qr_nonce' => Str::random(16),
             'is_active' => true,
