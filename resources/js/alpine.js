@@ -1,4 +1,4 @@
-import { describeFace } from './face';
+import { describeFace, resizeDataUrl } from './face';
 
 document.addEventListener('alpine:init', () => {
     Alpine.data('officeMap', (lat, lng, radius) => ({
@@ -155,15 +155,17 @@ document.addEventListener('alpine:init', () => {
             this.status = 'Mengenali wajah...';
             let descriptor = [];
             let measured = false;
+            let photo = this.preview;
 
             try {
-                descriptor = await describeFace(this.preview) ?? [];
+                photo = await resizeDataUrl(this.preview);
+                descriptor = await describeFace(photo) ?? [];
                 measured = true;
             } catch (error) {
                 this.status = 'Model wajah tidak termuat. Absen dikirim tanpa skor.';
             }
 
-            await this.$wire.submitSelfie(this.lat, this.lng, this.accuracy, this.preview, descriptor, measured);
+            await this.$wire.submitSelfie(this.lat, this.lng, this.accuracy, photo, JSON.stringify(descriptor), measured);
         },
         destroy() {
             this.stopCamera();
@@ -216,11 +218,14 @@ document.addEventListener('alpine:init', () => {
             await this.enroll(canvas.toDataURL('image/jpeg', 0.72));
         },
         async enroll(dataUrl) {
-            this.preview = dataUrl;
-            this.status = 'Mengenali wajah...';
+            this.status = 'Memproses foto...';
 
             try {
-                const descriptor = await describeFace(dataUrl);
+                const prepared = await resizeDataUrl(dataUrl);
+                this.preview = prepared;
+                this.status = 'Mengenali wajah...';
+
+                const descriptor = await describeFace(prepared);
 
                 if (! descriptor) {
                     this.status = 'Wajah tidak terdeteksi. Gunakan foto yang lebih jelas.';
@@ -228,10 +233,10 @@ document.addEventListener('alpine:init', () => {
                     return;
                 }
 
-                await this.$wire.save(dataUrl, descriptor);
+                await this.$wire.save(prepared, JSON.stringify(descriptor));
                 this.status = 'Foto dikirim. Menunggu persetujuan admin.';
             } catch (error) {
-                this.status = 'Model pengenalan wajah gagal dimuat. Muat ulang halaman lalu coba lagi.';
+                this.status = 'Gagal memproses foto. Pastikan model wajah sudah termuat lalu coba lagi.';
             }
         },
         stopCamera() {

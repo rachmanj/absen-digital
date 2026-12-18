@@ -55,10 +55,11 @@ class CheckIn extends Component
         });
     }
 
-    public function submitSelfie(float $latitude, float $longitude, float $accuracy, string $photo, array $descriptor = [], bool $faceMeasured = false, ?AttendanceService $attendance = null): void
+    public function submitSelfie(float $latitude, float $longitude, float $accuracy, string $photo, string $descriptorJson = '[]', bool $faceMeasured = false, ?AttendanceService $attendance = null): void
     {
         $attendance ??= app(AttendanceService::class);
-        $probe = $descriptor === [] ? null : $descriptor;
+        $decoded = json_decode($descriptorJson, true);
+        $probe = is_array($decoded) && $decoded !== [] ? $decoded : null;
 
         $this->submit(function () use ($latitude, $longitude, $accuracy, $photo, $probe, $faceMeasured, $attendance) {
             $user = auth()->user();

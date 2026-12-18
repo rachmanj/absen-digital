@@ -7,6 +7,7 @@ use App\Livewire\Admin\Employees;
 use App\Livewire\Admin\Reports;
 use App\Livewire\Admin\Settings;
 use App\Livewire\Employee\CheckIn;
+use App\Livewire\Employee\FacePhoto;
 use App\Models\Attendance;
 use App\Models\Office;
 use App\Models\Setting;
@@ -63,6 +64,18 @@ it('accepts a current qr token and rejects an expired or foreign one', function 
 
     expect(fn () => $service->checkInWithQr($other, $foreign, request()))
         ->toThrow(AttendanceException::class);
+});
+
+it('submits a face photo through the employee page', function () {
+    $user = User::factory()->employee()->create();
+    $descriptor = array_fill(0, FaceMatchService::DIMENSIONS, 0.1);
+
+    Livewire::actingAs($user)
+        ->test(FacePhoto::class)
+        ->call('save', selfieDataUrl(), json_encode($descriptor))
+        ->assertSet('successMessage', 'Foto dikirim. Menunggu persetujuan admin sebelum dipakai sebagai acuan.');
+
+    expect($user->fresh()->face_photo_pending)->not->toBeNull();
 });
 
 it('keeps a replacement face photo pending until an admin approves it', function () {

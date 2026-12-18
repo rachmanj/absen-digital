@@ -1,5 +1,21 @@
 let modelsReady = null;
 
+export async function resizeDataUrl(dataUrl, maxWidth = 800) {
+    return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => {
+            const scale = Math.min(1, maxWidth / image.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
+        };
+        image.onerror = () => reject(new Error('Foto tidak bisa diproses.'));
+        image.src = dataUrl;
+    });
+}
+
 export async function describeFace(dataUrl) {
     const faceapi = await import('@vladmandic/face-api');
 
