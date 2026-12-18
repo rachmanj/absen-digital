@@ -22,22 +22,24 @@
                 <flux:sidebar.collapse class="max-lg:hidden" />
             </flux:sidebar.header>
 
-            <flux:sidebar.nav>
-                <flux:sidebar.group heading="Menu" class="grid">
-                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>Dashboard</flux:sidebar.item>
-                    @if ($user->isAdmin())
-                        <flux:sidebar.item icon="building-office-2" :href="route('admin.offices')" :current="request()->routeIs('admin.offices')" wire:navigate>Kantor</flux:sidebar.item>
-                        <flux:sidebar.item icon="clock" :href="route('admin.shifts')" :current="request()->routeIs('admin.shifts')" wire:navigate>Shift</flux:sidebar.item>
-                        <flux:sidebar.item icon="users" :href="route('admin.employees')" :current="request()->routeIs('admin.employees')" wire:navigate>Karyawan</flux:sidebar.item>
-                        <flux:sidebar.item icon="clipboard-document-list" :href="route('admin.attendances')" :current="request()->routeIs('admin.attendances')" wire:navigate>Absensi</flux:sidebar.item>
-                        <flux:sidebar.item icon="table-cells" :href="route('admin.attendance-sheet')" :current="request()->routeIs('admin.attendance-sheet')" wire:navigate>Rekap Absensi</flux:sidebar.item>
-                        <flux:sidebar.item icon="chart-bar" :href="route('admin.reports')" :current="request()->routeIs('admin.reports')" wire:navigate>Laporan</flux:sidebar.item>
-                        <flux:sidebar.item icon="adjustments-horizontal" :href="route('admin.settings')" :current="request()->routeIs('admin.settings')" wire:navigate>Pengaturan</flux:sidebar.item>
-                    @else
-                        <flux:sidebar.item icon="qr-code" :href="route('attendance.check-in')" :current="request()->routeIs('attendance.check-in')" wire:navigate>Absen</flux:sidebar.item>
-                        <flux:sidebar.item icon="clock" :href="route('attendance.history')" :current="request()->routeIs('attendance.history')" wire:navigate>Riwayat</flux:sidebar.item>
-                    @endif
-                </flux:sidebar.group>
+            <flux:sidebar.nav class="min-w-0">
+                <div class="px-3 py-2 text-sm font-medium leading-none text-zinc-400 in-data-flux-sidebar-collapsed-desktop:hidden">
+                    Menu
+                </div>
+
+                <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>Dashboard</flux:sidebar.item>
+                @if ($user->isAdmin())
+                    <flux:sidebar.item icon="building-office-2" :href="route('admin.offices')" :current="request()->routeIs('admin.offices')" wire:navigate>Kantor</flux:sidebar.item>
+                    <flux:sidebar.item icon="clock" :href="route('admin.shifts')" :current="request()->routeIs('admin.shifts')" wire:navigate>Shift</flux:sidebar.item>
+                    <flux:sidebar.item icon="users" :href="route('admin.employees')" :current="request()->routeIs('admin.employees')" wire:navigate>Karyawan</flux:sidebar.item>
+                    <flux:sidebar.item icon="clipboard-document-list" :href="route('admin.attendances')" :current="request()->routeIs('admin.attendances')" wire:navigate>Absensi</flux:sidebar.item>
+                    <flux:sidebar.item icon="table-cells" :href="route('admin.attendance-sheet')" :current="request()->routeIs('admin.attendance-sheet')" wire:navigate>Rekap Absensi</flux:sidebar.item>
+                    <flux:sidebar.item icon="chart-bar" :href="route('admin.reports')" :current="request()->routeIs('admin.reports')" wire:navigate>Laporan</flux:sidebar.item>
+                    <flux:sidebar.item icon="adjustments-horizontal" :href="route('admin.settings')" :current="request()->routeIs('admin.settings')" wire:navigate>Pengaturan</flux:sidebar.item>
+                @else
+                    <flux:sidebar.item icon="qr-code" :href="route('attendance.check-in')" :current="request()->routeIs('attendance.check-in')" wire:navigate>Absen</flux:sidebar.item>
+                    <flux:sidebar.item icon="clock" :href="route('attendance.history')" :current="request()->routeIs('attendance.history')" wire:navigate>Riwayat</flux:sidebar.item>
+                @endif
             </flux:sidebar.nav>
 
             <flux:spacer />
