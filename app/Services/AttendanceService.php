@@ -29,14 +29,14 @@ class AttendanceService
 
     public function currentAttendance(User $user, ?Carbon $now = null): ?Attendance
     {
-        $user->loadMissing('shift');
+        $user->loadMissing('shift', 'office');
 
         if (! $user->shift) {
             return null;
         }
 
-        $now ??= now();
-        $date = $this->attendanceDate($user->shift, $now);
+        $localNow = $now ?? now()->setTimezone($user->office?->timezoneName() ?? config('app.timezone'));
+        $date = $this->attendanceDate($user->shift, $localNow);
 
         return Attendance::query()
             ->where('user_id', $user->id)
@@ -48,14 +48,14 @@ class AttendanceService
     {
         $office = $this->prepare($user);
 
-        return $this->consumeQr($office, $payload, fn () => $this->checkIn($user, AttendanceMethod::Qr, $request));
+        return $this->consumeQr($office, $payload, fn () => $this->checkIn($user, $office, AttendanceMethod::Qr, $request));
     }
 
     public function checkOutWithQr(User $user, string $payload, Request $request): Attendance
     {
         $office = $this->prepare($user);
 
-        return $this->consumeQr($office, $payload, fn () => $this->checkOut($user, AttendanceMethod::Qr, $request));
+        return $this->consumeQr($office, $payload, fn () => $this->checkOut($user, $office, AttendanceMethod::Qr, $request));
     }
 
     public function checkInWithSelfie(User $user, float $latitude, float $longitude, float $accuracy, string $photo, Request $request): Attendance
@@ -65,7 +65,7 @@ class AttendanceService
         $path = $this->storePhoto($user, $photo);
 
         try {
-            return $this->checkIn($user, AttendanceMethod::Selfie, $request, [
+            return $this->checkIn($user, $office, AttendanceMethod::Selfie, $request, [
                 'check_in_lat' => $latitude,
                 'check_in_lng' => $longitude,
                 'check_in_accuracy' => $accuracy,
@@ -86,7 +86,7 @@ class AttendanceService
         $path = $this->storePhoto($user, $photo);
 
         try {
-            return $this->checkOut($user, AttendanceMethod::Selfie, $request, [
+            return $this->checkOut($user, $office, AttendanceMethod::Selfie, $request, [
                 'check_out_lat' => $latitude,
                 'check_out_lng' => $longitude,
                 'check_out_accuracy' => $accuracy,
@@ -142,17 +142,17 @@ class AttendanceService
         return (int) ceil($checkOut->diffInSeconds($end) / 60);
     }
 
-    private function checkIn(User $user, AttendanceMethod $method, Request $request, array $extra = []): Attendance
+    private function checkIn(User $user, Office $office, AttendanceMethod $method, Request $request, array $extra = []): Attendance
     {
         $user->loadMissing('shift');
-        $now = now();
-        $date = $this->attendanceDate($user->shift, $now);
+        $localNow = now()->setTimezone($office->timezoneName());
+        $date = $this->attendanceDate($user->shift, $localNow);
 
         if ($this->findForDate($user, $date)) {
             throw new AttendanceException('Anda sudah absen masuk hari ini.');
         }
 
-        $lateMinutes = $this->lateMinutes($user->shift, $date, $now);
+        $lateMinutes = $this->lateMinutes($user->shift, $date, $localNow);
 
         try {
             return Attendance::query()->create([
@@ -160,7 +160,7 @@ class AttendanceService
                 'office_id' => $user->office_id,
                 'shift_id' => $user->shift_id,
                 'date' => $date->toDateString(),
-                'check_in_at' => $now,
+                'check_in_at' => $localNow->copy()->setTimezone(config('app.timezone')),
                 'check_in_method' => $method,
                 'status' => $lateMinutes > 0 ? AttendanceStatus::Late : AttendanceStatus::OnTime,
                 'late_minutes' => $lateMinutes,
@@ -177,11 +177,11 @@ class AttendanceService
         }
     }
 
-    private function checkOut(User $user, AttendanceMethod $method, Request $request, array $extra = []): Attendance
+    private function checkOut(User $user, Office $office, AttendanceMethod $method, Request $request, array $extra = []): Attendance
     {
         $user->loadMissing('shift');
-        $now = now();
-        $attendance = $this->currentAttendance($user, $now);
+        $localNow = now()->setTimezone($office->timezoneName());
+        $attendance = $this->currentAttendance($user, $localNow);
 
         if (! $attendance || ! $attendance->check_in_at) {
             throw new AttendanceException('Anda belum absen masuk.');
@@ -192,9 +192,13 @@ class AttendanceService
         }
 
         $attendance->fill([
-            'check_out_at' => $now,
+            'check_out_at' => $localNow->copy()->setTimezone(config('app.timezone')),
             'check_out_method' => $method,
-            'early_leave_minutes' => $this->earlyLeaveMinutes($user->shift, $attendance->date->copy()->startOfDay(), $now),
+            'early_leave_minutes' => $this->earlyLeaveMinutes(
+                $user->shift,
+                Carbon::parse($attendance->date->format('Y-m-d'), $office->timezoneName())->startOfDay(),
+                $localNow,
+            ),
             ...$extra,
         ]);
         $attendance->save();

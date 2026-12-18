@@ -23,12 +23,12 @@
     <div class="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-700">
         <p class="text-sm text-zinc-500">{{ $user->office?->name ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}</p>
         @if ($attendance?->check_in_at)
-            <p class="mt-2">Masuk {{ $attendance->check_in_at->format('H:i') }} · {{ $attendance->check_in_method?->label() }} · {{ $attendance->status?->label() }}</p>
+            <p class="mt-2">Masuk {{ $attendance->checkInLocal()?->format('H:i') }} · {{ $attendance->check_in_method?->label() }} · {{ $attendance->status?->label() }}</p>
         @else
             <p class="mt-2">Belum absen masuk.</p>
         @endif
         @if ($attendance?->check_out_at)
-            <p>Pulang {{ $attendance->check_out_at->format('H:i') }} · {{ $attendance->check_out_method?->label() }}</p>
+            <p>Pulang {{ $attendance->checkOutLocal()?->format('H:i') }} · {{ $attendance->check_out_method?->label() }}</p>
         @endif
     </div>
 

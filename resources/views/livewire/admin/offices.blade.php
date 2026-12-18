@@ -72,6 +72,11 @@
                 <flux:input wire:model="latitude" label="Latitude" type="number" step="0.0000001" required />
                 <flux:input wire:model="longitude" label="Longitude" type="number" step="0.0000001" required />
             </div>
+            <flux:select wire:model="timezone" label="Zona waktu">
+                <option value="Asia/Jakarta">Asia/Jakarta (WIB)</option>
+                <option value="Asia/Makassar">Asia/Makassar (WITA)</option>
+                <option value="Asia/Jayapura">Asia/Jayapura (WIT)</option>
+            </flux:select>
             <flux:input wire:model.live="radius_meters" label="Radius (meter)" type="number" min="10" max="5000" required />
             <flux:checkbox wire:model="is_active" label="Kantor aktif" />
 

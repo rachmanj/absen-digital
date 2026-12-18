@@ -43,14 +43,14 @@
                         </td>
                         <td class="px-4 py-3">{{ $row->date->translatedFormat('d M Y') }}</td>
                         <td class="px-4 py-3">
-                            {{ $row->check_in_at?->format('H:i') ?? '—' }}
+                            {{ $row->checkInLocal()?->format('H:i') ?? '—' }}
                             <div class="text-xs text-zinc-500">{{ $row->check_in_method?->label() }}</div>
                             @if ($row->check_in_distance !== null)
                                 <div class="text-xs text-zinc-500">{{ $row->check_in_distance }} m</div>
                             @endif
                         </td>
                         <td class="px-4 py-3">
-                            {{ $row->check_out_at?->format('H:i') ?? '—' }}
+                            {{ $row->checkOutLocal()?->format('H:i') ?? '—' }}
                             <div class="text-xs text-zinc-500">{{ $row->check_out_method?->label() }}</div>
                             @if ($row->check_out_distance !== null)
                                 <div class="text-xs text-zinc-500">{{ $row->check_out_distance }} m</div>

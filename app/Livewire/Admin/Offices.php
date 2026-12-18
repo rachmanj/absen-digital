@@ -29,6 +29,8 @@ class Offices extends Component
 
     public int $radius_meters = 100;
 
+    public string $timezone = 'Asia/Jakarta';
+
     public bool $is_active = true;
 
     public string $errorMessage = '';
@@ -48,6 +50,7 @@ class Offices extends Component
         $this->latitude = (string) $office->latitude;
         $this->longitude = (string) $office->longitude;
         $this->radius_meters = $office->radius_meters;
+        $this->timezone = $office->timezone ?: 'Asia/Jakarta';
         $this->is_active = $office->is_active;
         $this->errorMessage = '';
         $this->showForm = true;
@@ -61,6 +64,7 @@ class Offices extends Component
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'radius_meters' => ['required', 'integer', 'min:10', 'max:5000'],
+            'timezone' => ['required', 'timezone'],
             'is_active' => ['boolean'],
         ]);
 
@@ -114,6 +118,7 @@ class Offices extends Component
         $this->latitude = '-6.2000000';
         $this->longitude = '106.8166660';
         $this->radius_meters = 100;
+        $this->timezone = 'Asia/Jakarta';
         $this->is_active = true;
         $this->resetValidation();
     }

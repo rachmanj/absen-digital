@@ -26,7 +26,6 @@ class ReportService
 
         $start = Carbon::create($year, $month, 1)->startOfDay();
         $end = $start->copy()->endOfMonth()->startOfDay();
-        $until = $this->countUntil($start, $end);
 
         $attendances = Attendance::query()
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
@@ -34,7 +33,10 @@ class ReportService
             ->get()
             ->groupBy('user_id');
 
-        return $employees->map(function (User $user) use ($start, $until, $attendances) {
+        return $employees->map(function (User $user) use ($start, $end, $attendances) {
+            $today = now()->setTimezone($user->office?->timezoneName() ?? config('app.timezone'))->startOfDay();
+            $until = $this->countUntil($start, $end, $today);
+
             /** @var Collection<int, Attendance> $records */
             $records = $attendances->get($user->id, collect());
             $workDays = array_map('intval', $user->shift?->work_days ?? []);
@@ -80,10 +82,8 @@ class ReportService
         return array_map(fn (array $row) => array_values($row), $this->rows($year, $month, $officeId));
     }
 
-    private function countUntil(Carbon $start, Carbon $end): Carbon
+    private function countUntil(Carbon $start, Carbon $end, Carbon $today): Carbon
     {
-        $today = now()->startOfDay();
-
         if ($start->gt($today)) {
             return $start->copy()->subDay();
         }

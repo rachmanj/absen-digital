@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AttendanceMethod;
 use App\Enums\AttendanceStatus;
+use Carbon\Carbon;
 use Database\Factories\AttendanceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -71,5 +72,20 @@ class Attendance extends Model
     public function shift(): BelongsTo
     {
         return $this->belongsTo(Shift::class);
+    }
+
+    public function officeTimezone(): string
+    {
+        return $this->office?->timezoneName() ?? config('app.timezone');
+    }
+
+    public function checkInLocal(): ?Carbon
+    {
+        return $this->check_in_at?->copy()->setTimezone($this->officeTimezone());
+    }
+
+    public function checkOutLocal(): ?Carbon
+    {
+        return $this->check_out_at?->copy()->setTimezone($this->officeTimezone());
     }
 }

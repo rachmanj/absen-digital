@@ -38,8 +38,8 @@
                 @if (! $attendance?->check_in_at)
                     <p class="mt-2 text-lg">Anda belum absen masuk.</p>
                 @else
-                    <p class="mt-2 text-lg">Masuk {{ $attendance->check_in_at->format('H:i') }} · {{ $attendance->status?->label() }}</p>
-                    <p>{{ $attendance->check_out_at ? 'Pulang '.$attendance->check_out_at->format('H:i') : 'Belum absen pulang.' }}</p>
+                    <p class="mt-2 text-lg">Masuk {{ $attendance->checkInLocal()?->format('H:i') }} · {{ $attendance->status?->label() }}</p>
+                    <p>{{ $attendance->checkOutLocal() ? 'Pulang '.$attendance->checkOutLocal()->format('H:i') : 'Belum absen pulang.' }}</p>
                 @endif
             </div>
             <flux:button variant="primary" :href="route('attendance.check-in')" wire:navigate>Buka halaman absen</flux:button>

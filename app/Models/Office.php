@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Database\Factories\OfficeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,7 @@ class Office extends Model
         'latitude',
         'longitude',
         'radius_meters',
+        'timezone',
         'qr_secret',
         'qr_nonce',
         'is_active',
@@ -45,5 +47,15 @@ class Office extends Model
     public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class);
+    }
+
+    public function timezoneName(): string
+    {
+        return $this->timezone ?: config('app.timezone');
+    }
+
+    public function localNow(?Carbon $at = null): Carbon
+    {
+        return ($at ?? now())->copy()->setTimezone($this->timezoneName());
     }
 }
