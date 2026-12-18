@@ -8,6 +8,7 @@ use App\Enums\Role;
 use App\Exceptions\AttendanceException;
 use App\Models\Attendance;
 use App\Models\Office;
+use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\User;
 use Carbon\Carbon;
@@ -38,10 +39,7 @@ class AttendanceService
         $localNow = $now ?? now()->setTimezone($user->office?->timezoneName() ?? config('app.timezone'));
         $date = $this->attendanceDate($user->shift, $localNow);
 
-        return Attendance::query()
-            ->where('user_id', $user->id)
-            ->whereDate('date', $date->toDateString())
-            ->first();
+        return $this->latestForDate($user, $date);
     }
 
     public function checkInWithQr(User $user, string $payload, Request $request): Attendance
@@ -148,7 +146,13 @@ class AttendanceService
         $localNow = now()->setTimezone($office->timezoneName());
         $date = $this->attendanceDate($user->shift, $localNow);
 
-        if ($this->findForDate($user, $date)) {
+        $existing = $this->latestForDate($user, $date);
+
+        if ($existing && $existing->check_out_at === null) {
+            throw new AttendanceException('Anda sudah absen masuk hari ini.');
+        }
+
+        if ($existing && ! Setting::enabled(Setting::ALLOW_REATTENDANCE)) {
             throw new AttendanceException('Anda sudah absen masuk hari ini.');
         }
 
@@ -160,6 +164,7 @@ class AttendanceService
                 'office_id' => $user->office_id,
                 'shift_id' => $user->shift_id,
                 'date' => $date->toDateString(),
+                'session' => ($existing->session ?? 0) + 1,
                 'check_in_at' => $localNow->copy()->setTimezone(config('app.timezone')),
                 'check_in_method' => $method,
                 'status' => $lateMinutes > 0 ? AttendanceStatus::Late : AttendanceStatus::OnTime,
@@ -302,11 +307,12 @@ class AttendanceService
         return $path;
     }
 
-    private function findForDate(User $user, Carbon $date): ?Attendance
+    private function latestForDate(User $user, Carbon $date): ?Attendance
     {
         return Attendance::query()
             ->where('user_id', $user->id)
             ->whereDate('date', $date->toDateString())
+            ->orderByDesc('session')
             ->first();
     }
 

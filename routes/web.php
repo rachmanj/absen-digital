@@ -7,6 +7,7 @@ use App\Livewire\Admin\Employees;
 use App\Livewire\Admin\Kiosk;
 use App\Livewire\Admin\Offices;
 use App\Livewire\Admin\Reports;
+use App\Livewire\Admin\Settings;
 use App\Livewire\Admin\Shifts;
 use App\Livewire\Employee\CheckIn;
 use App\Livewire\Employee\History;
@@ -27,6 +28,7 @@ Route::middleware(['auth', EnsureUserHasRole::class.':admin'])->prefix('admin')-
     Route::get('employees', Employees::class)->name('admin.employees');
     Route::get('attendances', Attendances::class)->name('admin.attendances');
     Route::get('reports', Reports::class)->name('admin.reports');
+    Route::get('pengaturan', Settings::class)->name('admin.settings');
     Route::get('kiosk/{office}', Kiosk::class)->name('admin.kiosk');
     Route::get('attendances/{attendance}/photos/{type}', AttendancePhotoController::class)
         ->name('admin.attendances.photo');

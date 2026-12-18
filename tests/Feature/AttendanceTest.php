@@ -4,8 +4,11 @@ use App\Enums\AttendanceMethod;
 use App\Enums\AttendanceStatus;
 use App\Exceptions\AttendanceException;
 use App\Livewire\Admin\Reports;
+use App\Livewire\Admin\Settings;
+use App\Livewire\Employee\CheckIn;
 use App\Models\Attendance;
 use App\Models\Office;
+use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\User;
 use App\Services\AttendanceService;
@@ -146,6 +149,56 @@ it('rejects a second check-in on the same shift date', function () {
 
     expect(fn () => $service->checkInWithQr($user, $nextPayload, request()))
         ->toThrow(AttendanceException::class, 'sudah absen masuk');
+});
+
+it('lets an employee check in again after checkout when the admin allows it', function () {
+    Carbon::setTestNow(Carbon::parse('2026-03-16 08:00:00', 'Asia/Jakarta'));
+
+    $user = User::factory()->employee()->create();
+    $service = app(AttendanceService::class);
+    $tokens = app(QrTokenService::class);
+
+    $service->checkInWithQr($user, $tokens->payload($user->office), request());
+
+    Carbon::setTestNow(Carbon::parse('2026-03-16 17:00:00', 'Asia/Jakarta'));
+    $service->checkOutWithQr($user, $tokens->payload($user->office->fresh()), request());
+
+    expect(fn () => $service->checkInWithQr($user, $tokens->payload($user->office->fresh()), request()))
+        ->toThrow(AttendanceException::class, 'sudah absen masuk');
+
+    Setting::putBool(Setting::ALLOW_REATTENDANCE, true);
+
+    Carbon::setTestNow(Carbon::parse('2026-03-16 18:00:00', 'Asia/Jakarta'));
+    $again = $service->checkInWithQr($user, $tokens->payload($user->office->fresh()), request());
+
+    expect($again->session)->toBe(2)
+        ->and(Attendance::query()->where('user_id', $user->id)->count())->toBe(2);
+
+    Livewire::actingAs($user)
+        ->test(CheckIn::class)
+        ->assertDontSee('Absen kembali');
+
+    Carbon::setTestNow(Carbon::parse('2026-03-16 19:00:00', 'Asia/Jakarta'));
+    $service->checkOutWithQr($user, $tokens->payload($user->office->fresh()), request());
+
+    Livewire::actingAs($user)
+        ->test(CheckIn::class)
+        ->assertSee('Absen kembali')
+        ->call('startAgain')
+        ->assertSet('reattending', true)
+        ->assertSee('Scan QR Kantor');
+});
+
+it('saves the reattendance switch from the admin settings page', function () {
+    $admin = User::factory()->admin()->create();
+
+    Livewire::actingAs($admin)
+        ->test(Settings::class)
+        ->set('allowReattendance', true);
+
+    expect(Setting::enabled(Setting::ALLOW_REATTENDANCE))->toBeTrue();
+
+    $this->actingAs($admin)->get(route('admin.settings'))->assertOk();
 });
 
 it('marks a morning check-in late after the tolerance', function () {

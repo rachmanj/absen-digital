@@ -20,6 +20,7 @@ class Attendance extends Model
         'office_id',
         'shift_id',
         'date',
+        'session',
         'check_in_at',
         'check_in_method',
         'check_in_lat',
@@ -45,6 +46,7 @@ class Attendance extends Model
     {
         return [
             'date' => 'date',
+            'session' => 'integer',
             'check_in_at' => 'datetime',
             'check_out_at' => 'datetime',
             'check_in_method' => AttendanceMethod::class,

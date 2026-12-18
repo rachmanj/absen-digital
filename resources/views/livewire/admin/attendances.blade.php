@@ -41,7 +41,12 @@
                             <div class="font-medium">{{ $row->user?->name }}</div>
                             <div class="text-xs text-zinc-500">{{ $row->office?->name }}</div>
                         </td>
-                        <td class="px-4 py-3">{{ $row->date->translatedFormat('d M Y') }}</td>
+                        <td class="px-4 py-3">
+                            {{ $row->date->translatedFormat('d M Y') }}
+                            @if ($row->session > 1)
+                                <div class="text-xs text-zinc-500">Sesi {{ $row->session }}</div>
+                            @endif
+                        </td>
                         <td class="px-4 py-3">
                             {{ $row->checkInLocal()?->format('H:i') ?? '—' }}
                             <div class="text-xs text-zinc-500">{{ $row->check_in_method?->label() }}</div>

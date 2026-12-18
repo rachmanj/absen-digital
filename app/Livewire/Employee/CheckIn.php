@@ -5,6 +5,7 @@ namespace App\Livewire\Employee;
 use App\Enums\AttendanceStatus;
 use App\Exceptions\AttendanceException;
 use App\Models\Attendance;
+use App\Models\Setting;
 use App\Services\AttendanceService;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -19,6 +20,29 @@ class CheckIn extends Component
     public string $errorMessage = '';
 
     public string $successMessage = '';
+
+    public bool $reattending = false;
+
+    public function startAgain(AttendanceService $attendance): void
+    {
+        $this->errorMessage = '';
+        $this->successMessage = '';
+
+        if (! Setting::enabled(Setting::ALLOW_REATTENDANCE)) {
+            $this->errorMessage = 'Absen kembali sedang tidak diizinkan.';
+
+            return;
+        }
+
+        $record = $attendance->currentAttendance(auth()->user());
+
+        if (! $record?->check_in_at || ! $record->check_out_at) {
+            return;
+        }
+
+        $this->reattending = true;
+        $this->phase = 'choose';
+    }
 
     public function submitQr(string $payload, AttendanceService $attendance): void
     {
@@ -46,11 +70,13 @@ class CheckIn extends Component
     {
         $user = auth()->user()->loadMissing('office', 'shift');
         $record = $attendance->currentAttendance($user);
+        $allowReattendance = Setting::enabled(Setting::ALLOW_REATTENDANCE);
 
         return view('livewire.employee.check-in', [
             'user' => $user,
             'attendance' => $record,
-            'action' => $this->actionFor($record),
+            'action' => $this->actionFor($record, $allowReattendance),
+            'allowReattendance' => $allowReattendance,
         ]);
     }
 
@@ -65,6 +91,7 @@ class CheckIn extends Component
             $attendance = $callback();
             $this->successMessage = $this->successText($attendance, $checkingOut);
             $this->phase = 'choose';
+            $this->reattending = false;
         } catch (AttendanceException $exception) {
             $this->errorMessage = $exception->getMessage();
         }
@@ -77,7 +104,7 @@ class CheckIn extends Component
         return $record?->check_in_at !== null && $record->check_out_at === null;
     }
 
-    private function actionFor(?Attendance $attendance): string
+    private function actionFor(?Attendance $attendance, bool $allowReattendance): string
     {
         if (! $attendance?->check_in_at) {
             return 'in';
@@ -87,7 +114,7 @@ class CheckIn extends Component
             return 'out';
         }
 
-        return 'done';
+        return $allowReattendance ? 'again' : 'done';
     }
 
     private function successText(Attendance $attendance, bool $checkOut): string

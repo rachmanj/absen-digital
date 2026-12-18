@@ -63,7 +63,7 @@ class ReportService
                 'employee_code' => $user->employee_code,
                 'office' => $user->office?->name,
                 'shift' => $user->shift?->name,
-                'present' => $records->filter(fn (Attendance $attendance) => $attendance->check_in_at !== null)->count(),
+                'present' => $presentDates->unique()->count(),
                 'late' => $records->filter(fn (Attendance $attendance) => $attendance->status === AttendanceStatus::Late)->count(),
                 'late_minutes' => (int) $records->sum('late_minutes'),
                 'early_leave_minutes' => (int) $records->sum('early_leave_minutes'),

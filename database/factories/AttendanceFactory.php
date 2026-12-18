@@ -22,6 +22,7 @@ class AttendanceFactory extends Factory
             'office_id' => Office::factory(),
             'shift_id' => Shift::factory(),
             'date' => now()->toDateString(),
+            'session' => 1,
             'check_in_at' => now(),
             'check_in_method' => AttendanceMethod::Qr,
             'status' => AttendanceStatus::OnTime,

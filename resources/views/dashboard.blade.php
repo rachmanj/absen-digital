@@ -11,9 +11,10 @@
 
         @if ($user->isAdmin())
             @php
-                $present = \App\Models\Attendance::query()->whereDate('date', today())->whereNotNull('check_in_at')->count();
-                $late = \App\Models\Attendance::query()->whereDate('date', today())->where('status', \App\Enums\AttendanceStatus::Late)->count();
-                $open = \App\Models\Attendance::query()->whereDate('date', today())->whereNotNull('check_in_at')->whereNull('check_out_at')->count();
+                $today = \App\Models\Attendance::query()->whereDate('date', today());
+                $present = (clone $today)->whereNotNull('check_in_at')->distinct()->count('user_id');
+                $late = (clone $today)->where('status', \App\Enums\AttendanceStatus::Late)->distinct()->count('user_id');
+                $open = (clone $today)->whereNotNull('check_in_at')->whereNull('check_out_at')->distinct()->count('user_id');
             @endphp
             <div class="grid gap-4 sm:grid-cols-3">
                 <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
