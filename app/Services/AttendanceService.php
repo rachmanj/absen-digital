@@ -29,6 +29,7 @@ class AttendanceService
         private GeoService $geo,
         private FaceMatchService $faces,
         private AttendanceCodeEngine $codes,
+        private LocationAnomalyService $anomalies,
     ) {}
 
     public function currentAttendance(User $user, ?Carbon $now = null): ?Attendance
@@ -67,6 +68,8 @@ class AttendanceService
     {
         $office = $this->prepare($user);
         $distance = $this->assertSelfieLocation($office, $latitude, $longitude, $accuracy);
+        $confidence = $this->resolveFaceConfidence($user, $faceDescriptor, $faceMeasured);
+        $flags = $this->anomalies->flags($user, $latitude, $longitude, $accuracy);
         $path = $this->storePhoto($user, $photo);
 
         try {
@@ -74,9 +77,10 @@ class AttendanceService
                 'check_in_lat' => $latitude,
                 'check_in_lng' => $longitude,
                 'check_in_accuracy' => $accuracy,
+                'check_in_flags' => $flags === [] ? null : $flags,
                 'check_in_distance' => $distance,
                 'check_in_photo' => $path,
-                'check_in_face_confidence' => $faceMeasured ? $this->faces->confidence($user->face_descriptor, $faceDescriptor) : null,
+                'check_in_face_confidence' => $confidence,
             ]);
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($path);
@@ -93,6 +97,8 @@ class AttendanceService
     {
         $office = $this->prepare($user);
         $distance = $this->assertSelfieLocation($office, $latitude, $longitude, $accuracy);
+        $confidence = $this->resolveFaceConfidence($user, $faceDescriptor, $faceMeasured);
+        $flags = $this->anomalies->flags($user, $latitude, $longitude, $accuracy);
         $path = $this->storePhoto($user, $photo);
 
         try {
@@ -100,9 +106,10 @@ class AttendanceService
                 'check_out_lat' => $latitude,
                 'check_out_lng' => $longitude,
                 'check_out_accuracy' => $accuracy,
+                'check_out_flags' => $flags === [] ? null : $flags,
                 'check_out_distance' => $distance,
                 'check_out_photo' => $path,
-                'check_out_face_confidence' => $faceMeasured ? $this->faces->confidence($user->face_descriptor, $faceDescriptor) : null,
+                'check_out_face_confidence' => $confidence,
             ]);
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($path);
@@ -291,6 +298,30 @@ class AttendanceService
         }
 
         return round($distance, 2);
+    }
+
+    private function resolveFaceConfidence(User $user, ?array $faceDescriptor, bool $faceMeasured): ?int
+    {
+        if (! $this->faces->isDescriptor($user->face_descriptor)) {
+            return null;
+        }
+
+        if ($faceMeasured) {
+            $confidence = $this->faces->confidence($user->face_descriptor, $faceDescriptor);
+            $minimum = (int) config('attendance.face_min_confidence');
+
+            if ($confidence === null || $confidence < $minimum) {
+                throw new AttendanceException("Wajah tidak cocok dengan foto acuan (skor {$confidence} dari 100). Coba lagi di tempat terang.");
+            }
+
+            return $confidence;
+        }
+
+        if (config('attendance.face_required_when_enrolled')) {
+            throw new AttendanceException('Wajah tidak terbaca. Pastikan wajah terlihat jelas lalu coba lagi.');
+        }
+
+        return null;
     }
 
     private function storePhoto(User $user, string $photo): string

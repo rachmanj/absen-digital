@@ -54,12 +54,14 @@
                             @if ($row->check_in_distance !== null)
                                 <div class="text-xs text-zinc-500">{{ $row->check_in_distance }} m</div>
                             @endif
+                            @include('livewire.admin.partials.location-flags', ['flags' => $row->check_in_flags])
                         </td>
                         <td class="px-4 py-3">
                             {{ $row->checkOutLocal()?->format('H:i') ?? '—' }}
                             @if ($row->check_out_distance !== null)
                                 <div class="text-xs text-zinc-500">{{ $row->check_out_distance }} m</div>
                             @endif
+                            @include('livewire.admin.partials.location-flags', ['flags' => $row->check_out_flags])
                         </td>
                         <td class="px-4 py-3">
                             <div class="flex flex-col gap-1.5">

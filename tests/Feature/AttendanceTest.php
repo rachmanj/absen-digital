@@ -127,6 +127,8 @@ it('keeps a replacement face photo pending until an admin approves it', function
 });
 
 it('stores how closely a selfie matches the employee face photo', function () {
+    Storage::fake('local');
+
     $reference = array_fill(0, FaceMatchService::DIMENSIONS, 0.1);
     $user = User::factory()->employee()->create([
         'face_descriptor' => $reference,
@@ -136,14 +138,7 @@ it('stores how closely a selfie matches the employee face photo', function () {
 
     $matched = $service->checkInWithSelfie($user, -6.2, 106.816666, 12, $photo, request(), $reference, true);
 
-    expect($matched->check_in_face_confidence)->toBe(100);
-
-    $different = $reference;
-    $different[0] = 2;
-
-    $miss = $service->checkOutWithSelfie($user, -6.2, 106.816666, 12, $photo, request(), $different, true);
-
-    expect($miss->check_out_face_confidence)->toBe(0)
+    expect($matched->check_in_face_confidence)->toBe(100)
         ->and(app(FaceMatchService::class)->confidence(null, $reference))->toBeNull();
 });
 
@@ -371,6 +366,83 @@ it('downloads the monthly excel report', function () {
         ->test(Reports::class)
         ->call('exportExcel')
         ->assertFileDownloaded('rekap-absen-'.now()->format('Y-m').'.xlsx');
+});
+
+it('rejects a selfie when the face does not match the enrolled photo', function () {
+    Storage::fake('local');
+
+    $reference = array_fill(0, FaceMatchService::DIMENSIONS, 0.1);
+    $user = User::factory()->employee()->create(['face_descriptor' => $reference]);
+    $service = app(AttendanceService::class);
+
+    $probe = $reference;
+    $probe[0] = 2;
+
+    expect(fn () => $service->checkInWithSelfie($user, -6.2, 106.816666, 12, selfieDataUrl(), request(), $probe, true))
+        ->toThrow(AttendanceException::class, 'Wajah tidak cocok');
+});
+
+it('accepts a selfie when the face matches the enrolled photo', function () {
+    Storage::fake('local');
+
+    $reference = array_fill(0, FaceMatchService::DIMENSIONS, 0.1);
+    $user = User::factory()->employee()->create(['face_descriptor' => $reference]);
+    $service = app(AttendanceService::class);
+
+    $attendance = $service->checkInWithSelfie($user, -6.2, 106.816666, 12, selfieDataUrl(), request(), $reference, true);
+
+    expect($attendance->check_in_face_confidence)->toBe(100);
+});
+
+it('allows a selfie when the employee has no enrolled face photo', function () {
+    Storage::fake('local');
+
+    $user = User::factory()->employee()->create(['face_descriptor' => null]);
+    $service = app(AttendanceService::class);
+    $reference = array_fill(0, FaceMatchService::DIMENSIONS, 0.1);
+
+    $attendance = $service->checkInWithSelfie($user, -6.2, 106.816666, 12, selfieDataUrl(), request(), $reference, true);
+
+    expect($attendance->check_in_face_confidence)->toBeNull();
+});
+
+it('rejects a qr token from the previous window by default', function () {
+    Carbon::setTestNow(Carbon::parse('2026-03-16 08:00:30', 'Asia/Jakarta'));
+
+    $user = User::factory()->employee()->create();
+    $tokens = app(QrTokenService::class);
+    $payload = $tokens->payload($user->office, Carbon::parse('2026-03-16 08:00:00', 'Asia/Jakarta')->getTimestamp());
+
+    expect($tokens->verify($user->office, $payload))->toBeFalse();
+
+    expect(fn () => app(AttendanceService::class)->checkInWithQr($user, $payload, request()))
+        ->toThrow(AttendanceException::class);
+});
+
+it('flags a check-in with suspiciously perfect gps accuracy', function () {
+    Storage::fake('local');
+
+    $user = User::factory()->employee()->create();
+
+    $attendance = app(AttendanceService::class)->checkInWithSelfie($user, -6.2, 106.816666, 2, selfieDataUrl(), request());
+
+    expect($attendance->check_in_flags)->toContain('accuracy_too_perfect');
+});
+
+it('flags repeated coordinates on the following attendance', function () {
+    Storage::fake('local');
+    Carbon::setTestNow(Carbon::parse('2026-03-16 08:00:00', 'Asia/Jakarta'));
+
+    $user = User::factory()->employee()->create();
+    $service = app(AttendanceService::class);
+
+    $service->checkInWithSelfie($user, -6.2, 106.816666, 20, selfieDataUrl(), request());
+
+    Carbon::setTestNow(Carbon::parse('2026-03-16 17:00:00', 'Asia/Jakarta'));
+
+    $checkout = $service->checkOutWithSelfie($user, -6.2, 106.816666, 20, selfieDataUrl(), request());
+
+    expect($checkout->check_out_flags)->toContain('coords_repeat');
 });
 
 function selfieDataUrl(): string

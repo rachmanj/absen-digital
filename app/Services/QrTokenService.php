@@ -36,7 +36,9 @@ class QrTokenService
         $window = (int) $window;
         $current = $this->window($timestamp ?? now()->getTimestamp());
 
-        if ($window !== $current && $window !== $current - 1) {
+        $previousAccepted = $window === $current - 1 && (bool) config('attendance.qr_accept_previous_window');
+
+        if ($window !== $current && ! $previousAccepted) {
             return false;
         }
 
