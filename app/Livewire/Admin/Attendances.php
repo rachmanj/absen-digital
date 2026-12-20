@@ -30,6 +30,8 @@ class Attendances extends Component
 
     public string $search = '';
 
+    public int $perPage = 15;
+
     public bool $showOverride = false;
 
     public ?int $overrideCodeId = null;
@@ -50,8 +52,17 @@ class Attendances extends Component
 
     public function updated(string $property): void
     {
+        if ($property === 'perPage') {
+            if (! in_array($this->perPage, [15, 25, 50, 100], true)) {
+                $this->perPage = 15;
+            }
+            $this->resetPage();
+            $this->setPage(1, 'unattendedPage');
+        }
+
         if (in_array($property, ['from', 'to', 'officeId', 'method', 'search'], true)) {
             $this->resetPage();
+            $this->setPage(1, 'unattendedPage');
         }
     }
 
@@ -121,7 +132,7 @@ class Attendances extends Component
             })
             ->orderByDesc('date')
             ->orderByDesc('check_in_at')
-            ->paginate(15);
+            ->paginate($this->perPage);
 
         $userIds = $attendances->pluck('user_id')->unique()->filter()->values();
         $dates = $attendances->pluck('date')->map(fn ($date) => $date->toDateString())->unique()->values();
@@ -154,8 +165,7 @@ class Attendances extends Component
                 $query->whereColumn('attendances.date', 'attendance_codes.work_date');
             })
             ->orderByDesc('work_date')
-            ->limit(50)
-            ->get();
+            ->paginate(10, ['*'], 'unattendedPage');
 
         return view('livewire.admin.attendances', [
             'attendances' => $attendances,
