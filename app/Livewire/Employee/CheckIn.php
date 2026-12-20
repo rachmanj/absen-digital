@@ -76,11 +76,24 @@ class CheckIn extends Component
         $record = $attendance->currentAttendance($user);
         $allowReattendance = Setting::enabled(Setting::ALLOW_REATTENDANCE);
 
+        $timezone = $user->office?->timezoneName() ?? config('app.timezone');
+        $officeNow = now()->copy()->setTimezone($timezone);
+
+        $history = Attendance::query()
+            ->where('user_id', $user->id)
+            ->orderByDesc('check_in_at')
+            ->limit(2)
+            ->get();
+
         return view('livewire.employee.check-in', [
             'user' => $user,
             'attendance' => $record,
             'action' => $this->actionFor($record, $allowReattendance),
             'allowReattendance' => $allowReattendance,
+            'timezone' => $timezone,
+            'zoneLabel' => $officeNow->format('T'),
+            'officeNow' => $officeNow,
+            'history' => $history,
         ]);
     }
 

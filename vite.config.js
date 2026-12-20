@@ -7,7 +7,7 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/css/absen-login.css', 'resources/js/app.js'],
+            input: ['resources/css/app.css', 'resources/css/absen-theme.css', 'resources/css/absen-login.css', 'resources/css/absen-page.css', 'resources/js/app.js'],
             refresh: [`resources/views/**/*`],
         }),
         tailwindcss(),

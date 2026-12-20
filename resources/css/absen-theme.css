@@ -1,0 +1,32 @@
+/* Token tema bersama Mockup A "Jam Dulu" (terang + gelap).
+   Gelap aktif lewat `html.dark` (dikelola Flux via `flux.appearance`). */
+
+:root {
+    --bg: #F4F6F4;
+    --surface: #FFFFFF;
+    --ink: #12201C;
+    --muted: #5E6F69;
+    --line: #DCE3E0;
+    --accent: #0E6E57;
+    --accent-ink: #FFFFFF;
+    --accent-text: #0E6E57;
+    --soft: #E8F1EE;
+    --warn: #B7791F;
+
+    --r-card: 16px;
+    --r-btn: 12px;
+    --r-input: 10px;
+}
+
+html.dark {
+    --bg: #0B1110;
+    --surface: #151D1B;
+    --ink: #EAF1EE;
+    --muted: #96A8A1;
+    --line: #27332F;
+    --accent: #12775D;
+    --accent-ink: #FFFFFF;
+    --accent-text: #4ADE9B;
+    --soft: #17332B;
+    --warn: #E0B15F;
+}

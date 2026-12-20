@@ -1,25 +1,31 @@
-<div class="flex flex-col gap-4">
-    <div>
-        <p class="text-sm text-zinc-500">{{ now()->translatedFormat('l, d F Y') }}</p>
-        <h1 class="text-2xl font-semibold">
-            @if ($action === 'out')
-                Absen pulang
-            @elseif ($action === 'done' || ($action === 'again' && ! $reattending))
-                Absen hari ini selesai
-            @elseif ($reattending)
-                Absen masuk lagi
-            @else
-                Absen masuk
-            @endif
-        </h1>
+<div>
+    <p class="absen-date">{{ $officeNow->translatedFormat('l, d F Y') }}</p>
+    <div class="absen-clock-row">
+        <div
+            class="absen-clock"
+            x-data="{ tz: '{{ $timezone }}', hhmm: '{{ $officeNow->format('H:i') }}', ss: '{{ $officeNow->format('s') }}' }"
+            x-init="
+                const tick = () => {
+                    const parts = new Intl.DateTimeFormat('id-ID', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+                    const get = (t) => parts.find(p => p.type === t)?.value ?? '00';
+                    hhmm = get('hour') + ':' + get('minute');
+                    ss = get('second');
+                };
+                tick();
+                setInterval(tick, 1000);
+            "
+        >
+            <span x-text="hhmm"></span><small x-text="ss"></small>
+        </div>
+        <span class="absen-tz">{{ $zoneLabel }}</span>
     </div>
 
     @if ($errorMessage)
-        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{{ $errorMessage }}</div>
+        <div class="absen-alert absen-alert--error">{{ $errorMessage }}</div>
     @endif
 
     @if ($successMessage)
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">{{ $successMessage }}</div>
+        <div class="absen-alert absen-alert--success">{{ $successMessage }}</div>
     @endif
 
     @php
@@ -28,74 +34,101 @@
     @endphp
 
     @if (! $attendance?->check_in_at)
-        <div class="rounded-2xl border border-sky-200 bg-sky-50 p-4 dark:border-sky-900 dark:bg-sky-950">
-            <p class="text-sm font-medium text-sky-700 dark:text-sky-300">{{ $user->office?->name ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}</p>
-            <p class="mt-2 text-lg font-semibold text-sky-950 dark:text-sky-50">Belum absen masuk.</p>
+        <div class="absen-status">
+            <div class="absen-status-row"><span class="absen-dot" aria-hidden="true"></span> Belum absen masuk</div>
+            <p class="absen-status-meta">{{ $user->office?->name ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}</p>
         </div>
     @elseif ($checkedOut)
-        <div class="rounded-2xl border border-violet-200 bg-violet-50 p-4 dark:border-violet-900 dark:bg-violet-950">
-            <p class="text-sm font-medium text-violet-700 dark:text-violet-300">{{ $user->office?->name ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}@if ($attendance->session > 1) · Sesi {{ $attendance->session }}@endif</p>
-            <p class="mt-2 font-semibold text-violet-950 dark:text-violet-50">Masuk {{ $attendance->checkInLocal()?->format('H:i') }} · {{ $attendance->check_in_method?->label() }} · {{ $attendance->status?->label() }}</p>
-            <p class="text-violet-900 dark:text-violet-100">Pulang {{ $attendance->checkOutLocal()?->format('H:i') }} · {{ $attendance->check_out_method?->label() }}</p>
+        <div class="absen-status">
+            <div class="absen-status-row"><span class="absen-dot absen-dot--neutral" aria-hidden="true"></span> Sudah pulang</div>
+            <p class="absen-status-meta">{{ $user->office?->name ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}@if ($attendance->session > 1) · Sesi {{ $attendance->session }}@endif</p>
+            <p class="absen-status-meta">Masuk {{ $attendance->checkInLocal()?->format('H:i') }} · {{ $attendance->check_in_method?->label() }} · {{ $attendance->status?->label() }}</p>
+            <p class="absen-status-meta">Pulang {{ $attendance->checkOutLocal()?->format('H:i') }} · {{ $attendance->check_out_method?->label() }}</p>
         </div>
     @elseif ($isLate)
-        <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950">
-            <p class="text-sm font-medium text-amber-700 dark:text-amber-300">{{ $user->office?->name ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}@if ($attendance->session > 1) · Sesi {{ $attendance->session }}@endif</p>
-            <p class="mt-2 font-semibold text-amber-950 dark:text-amber-50">Masuk {{ $attendance->checkInLocal()?->format('H:i') }} · {{ $attendance->check_in_method?->label() }} · {{ $attendance->status?->label() }}</p>
-            <p class="text-amber-900 dark:text-amber-100">Terlambat {{ $attendance->late_minutes }} menit. Belum absen pulang.</p>
+        <div class="absen-status">
+            <div class="absen-status-row"><span class="absen-dot" aria-hidden="true"></span> Terlambat {{ $attendance->late_minutes }} menit</div>
+            <p class="absen-status-meta">{{ $user->office?->name ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}@if ($attendance->session > 1) · Sesi {{ $attendance->session }}@endif</p>
+            <p class="absen-status-meta">Masuk {{ $attendance->checkInLocal()?->format('H:i') }} · {{ $attendance->check_in_method?->label() }} · {{ $attendance->status?->label() }}</p>
+            <p class="absen-status-meta">Belum absen pulang.</p>
         </div>
     @else
-        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900 dark:bg-emerald-950">
-            <p class="text-sm font-medium text-emerald-700 dark:text-emerald-300">{{ $user->office?->name ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}@if ($attendance->session > 1) · Sesi {{ $attendance->session }}@endif</p>
-            <p class="mt-2 font-semibold text-emerald-950 dark:text-emerald-50">Masuk {{ $attendance->checkInLocal()?->format('H:i') }} · {{ $attendance->check_in_method?->label() }} · {{ $attendance->status?->label() }}</p>
-            <p class="text-emerald-900 dark:text-emerald-100">Belum absen pulang.</p>
+        <div class="absen-status">
+            <div class="absen-status-row"><span class="absen-dot absen-dot--accent" aria-hidden="true"></span> Masuk normal</div>
+            <p class="absen-status-meta">{{ $user->office?->name ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}@if ($attendance->session > 1) · Sesi {{ $attendance->session }}@endif</p>
+            <p class="absen-status-meta">Masuk {{ $attendance->checkInLocal()?->format('H:i') }} · {{ $attendance->check_in_method?->label() }} · {{ $attendance->status?->label() }}</p>
+            <p class="absen-status-meta">Belum absen pulang.</p>
         </div>
     @endif
 
     @if ($user->face_photo_pending && ! $user->face_photo)
-        <p class="text-sm text-amber-700 dark:text-amber-300">Foto wajah menunggu persetujuan admin. Selfie belum dibandingkan sampai disetujui.</p>
+        <p class="absen-note">Foto wajah menunggu persetujuan admin. Selfie belum dibandingkan sampai disetujui.</p>
     @elseif (! $user->face_photo)
-        <p class="text-sm text-zinc-500">Belum ada foto acuan. <a href="{{ route('attendance.face') }}" class="font-medium text-emerald-700 underline dark:text-emerald-300" wire:navigate>Unggah foto wajah</a> supaya selfie bisa dikenali.</p>
+        <p class="absen-note">Belum ada foto acuan. <a href="{{ route('attendance.face') }}" wire:navigate>Unggah foto wajah</a> supaya selfie bisa dikenali.</p>
     @endif
 
     @if (! $user->office_id || ! $user->shift_id)
-        <p class="text-sm text-zinc-500">Akun Anda belum dihubungkan ke kantor dan shift. Hubungi admin.</p>
+        <p class="absen-note">Akun Anda belum dihubungkan ke kantor dan shift. Hubungi admin.</p>
     @elseif ($action === 'again' && ! $reattending)
-        <button type="button" wire:click="startAgain" class="rounded-2xl border border-violet-300 bg-violet-600 px-5 py-4 text-left text-white shadow-sm">
-            <span class="block text-lg font-semibold">Absen kembali</span>
-            <span class="mt-1 block text-sm text-violet-100">Masuk lagi setelah pulang. Absen ini tercatat sebagai sesi baru.</span>
-        </button>
+        <div class="absen-actions">
+            <button type="button" wire:click="startAgain" class="absen-btn absen-btn-primary">Absen kembali</button>
+        </div>
+        <p class="absen-note">Masuk lagi setelah pulang. Absen ini tercatat sebagai sesi baru.</p>
     @elseif ($action !== 'done')
         @if ($phase === 'choose')
-            <button type="button" wire:click="$set('phase', 'qr')" class="rounded-2xl border border-cyan-200 border-l-4 border-l-cyan-500 bg-cyan-50 px-5 py-4 text-left dark:border-cyan-900 dark:bg-cyan-950">
-                <span class="block text-lg font-semibold text-cyan-950 dark:text-cyan-50">Scan QR Kantor</span>
-                <span class="mt-1 block text-sm text-cyan-800 dark:text-cyan-200">Pindai QR yang tampil di layar kiosk kantor.</span>
-            </button>
-            <button type="button" wire:click="$set('phase', 'selfie')" class="rounded-2xl border border-emerald-200 border-l-4 border-l-emerald-500 bg-emerald-50 px-5 py-4 text-left dark:border-emerald-900 dark:bg-emerald-950">
-                <span class="block text-lg font-semibold text-emerald-950 dark:text-emerald-50">Selfie + Lokasi</span>
-                <span class="mt-1 block text-sm text-emerald-800 dark:text-emerald-200">Foto wajah dan GPS harus berada di dalam radius kantor.</span>
-            </button>
+            <div class="absen-actions">
+                <button type="button" wire:click="$set('phase', 'selfie')" class="absen-btn absen-btn-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path d="M4 8h3l1.5-2h7L17 8h3v11H4z" />
+                        <circle cx="12" cy="13" r="3.2" />
+                    </svg>
+                    Selfie + Lokasi
+                </button>
+                <button type="button" wire:click="$set('phase', 'qr')" class="absen-btn absen-btn-ghost">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <rect x="4" y="4" width="6" height="6" />
+                        <rect x="14" y="4" width="6" height="6" />
+                        <rect x="4" y="14" width="6" height="6" />
+                        <path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2v2h-2zM18 14h2v2h-2z" />
+                    </svg>
+                    Scan QR Kantor
+                </button>
+            </div>
         @endif
 
         @if ($phase === 'qr')
-            <div class="space-y-3" x-data="qrScanner()" x-init="start()" wire:key="qr-phase">
+            <div class="absen-panel absen-stack" x-data="qrScanner()" x-init="start()" wire:key="qr-phase">
                 <div id="qr-reader" class="overflow-hidden rounded-2xl"></div>
-                <p class="text-sm text-zinc-500" x-text="message"></p>
-                <button type="button" class="text-sm underline" wire:click="$set('phase', 'choose')">Pilih cara lain</button>
+                <p class="absen-panel-hint" x-text="message"></p>
+                <button type="button" class="absen-link" wire:click="$set('phase', 'choose')">Pilih cara lain</button>
             </div>
         @endif
 
         @if ($phase === 'selfie')
-            <div class="space-y-3" x-data="selfieCapture()" x-init="locate()" wire:key="selfie-phase">
-                <p class="text-sm" x-text="status"></p>
+            <div class="absen-panel absen-stack" x-data="selfieCapture()" x-init="locate()" wire:key="selfie-phase">
+                <p class="absen-panel-hint" x-text="status"></p>
                 <video x-ref="video" class="hidden w-full rounded-2xl bg-black" autoplay playsinline></video>
                 <canvas x-ref="canvas" class="hidden"></canvas>
                 <img x-show="preview" :src="preview" alt="Pratinjau selfie" class="w-full rounded-2xl" />
-                <button type="button" class="w-full rounded-xl bg-emerald-600 px-4 py-3 font-medium text-white disabled:opacity-50" x-show="!preview" x-bind:disabled="!ready" @click="openCamera()">Buka kamera</button>
-                <button type="button" class="w-full rounded-xl bg-emerald-600 px-4 py-3 font-medium text-white" x-show="cameraOn" @click="capture()">Ambil foto</button>
-                <button type="button" class="w-full rounded-xl bg-emerald-600 px-4 py-3 font-medium text-white" x-show="preview" wire:loading.attr="disabled" wire:target="submitSelfie" @click="submit()">Kirim absen</button>
-                <button type="button" class="text-sm underline" wire:click="$set('phase', 'choose')">Pilih cara lain</button>
+                <button type="button" class="absen-btn absen-btn-primary" x-show="!preview" x-bind:disabled="!ready" @click="openCamera()">Buka kamera</button>
+                <button type="button" class="absen-btn absen-btn-primary" x-show="cameraOn" @click="capture()">Ambil foto</button>
+                <button type="button" class="absen-btn absen-btn-primary" x-show="preview" wire:loading.attr="disabled" wire:target="submitSelfie" @click="submit()">Kirim absen</button>
+                <button type="button" class="absen-link" wire:click="$set('phase', 'choose')">Pilih cara lain</button>
             </div>
         @endif
+    @endif
+
+    <p class="absen-sec-title">Riwayat terakhir</p>
+    @if ($history->isNotEmpty())
+        <ul class="absen-hist">
+            @foreach ($history as $row)
+                <li>
+                    <span class="absen-hist-date">{{ $row->date->translatedFormat('l, d M Y') }}</span>
+                    <span class="absen-hist-value">Masuk {{ $row->checkInLocal()?->format('H:i') }} · Pulang {{ $row->checkOutLocal() ? $row->checkOutLocal()->format('H:i') : '—' }}</span>
+                </li>
+            @endforeach
+        </ul>
+    @else
+        <p class="absen-hist-empty">Belum ada riwayat. Absen dulu untuk melihat catatan.</p>
     @endif
 </div>

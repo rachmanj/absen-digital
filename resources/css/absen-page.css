@@ -1,0 +1,414 @@
+/* Halaman Absen & shell karyawan — Mockup A "Jam Dulu" (mobile-first).
+   Semua warna memakai token dari absen-theme.css (terang/gelap otomatis). */
+
+.absen-page,
+.absen-page *,
+.absen-page *::before,
+.absen-page *::after {
+    box-sizing: border-box;
+}
+
+.absen-page {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    min-height: 100vh;
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--ink);
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+}
+
+.absen-shell {
+    width: 100%;
+    max-width: 26rem;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg);
+}
+
+.absen-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+
+.absen-brand-name {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    line-height: 1.25;
+}
+
+.absen-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.absen-logout {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    background: transparent;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 10px;
+    padding: 0;
+}
+
+.absen-logout:hover {
+    background: var(--soft);
+    color: var(--ink);
+}
+
+.absen-logout svg {
+    width: 20px;
+    height: 20px;
+}
+
+.absen-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--soft);
+    color: var(--accent-text);
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex: none;
+}
+
+.absen-main {
+    flex: 1;
+    width: 100%;
+    padding: 18px 18px 24px;
+}
+
+.absen-date {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.01em;
+}
+
+.absen-clock-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    justify-content: space-between;
+    margin-top: 4px;
+}
+
+.absen-clock {
+    font-size: 46px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    color: var(--ink);
+}
+
+.absen-clock small {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0;
+    margin-left: 2px;
+}
+
+.absen-tz {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    text-transform: uppercase;
+    padding-bottom: 6px;
+}
+
+.absen-status {
+    margin-top: 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    padding: 16px;
+}
+
+.absen-status-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.absen-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--warn);
+    flex: none;
+}
+
+.absen-dot--accent {
+    background: var(--accent);
+}
+
+.absen-dot--neutral {
+    background: var(--muted);
+}
+
+.absen-status-meta {
+    font-size: 13.5px;
+    color: var(--muted);
+    margin-top: 6px;
+}
+
+.absen-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.absen-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 56px;
+    border-radius: var(--r-btn);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    padding: 0 16px;
+    transition: filter 0.2s ease, background-color 0.2s ease;
+}
+
+.absen-btn svg {
+    width: 22px;
+    height: 22px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+}
+
+.absen-btn-primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 0;
+}
+
+.absen-btn-primary:hover {
+    filter: brightness(1.06);
+}
+
+.absen-btn-ghost {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.absen-btn-ghost:hover {
+    background: var(--soft);
+}
+
+.absen-panel {
+    margin-top: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    padding: 14px;
+}
+
+.absen-vf {
+    height: 190px;
+    border-radius: 12px;
+    background: #1B2523;
+    display: grid;
+    place-items: center;
+    color: #8FA39C;
+    font-size: 13px;
+}
+
+html.dark .absen-vf {
+    background: #060A09;
+    border: 1px solid var(--line);
+}
+
+.absen-panel-hint {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 10px 0 12px;
+}
+
+.absen-row-btn {
+    display: flex;
+    gap: 10px;
+}
+
+.absen-row-btn .absen-btn {
+    min-height: 48px;
+    font-size: 15px;
+}
+
+.absen-sec-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 20px 0 8px;
+}
+
+.absen-hist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    overflow: hidden;
+}
+
+.absen-hist li {
+    padding: 12px 14px;
+    font-size: 14px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    border-top: 1px solid var(--line);
+}
+
+.absen-hist li:first-child {
+    border-top: 0;
+}
+
+.absen-hist .absen-hist-date {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.absen-hist .absen-hist-value {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    white-space: nowrap;
+}
+
+.absen-hist-empty {
+    font-size: 14px;
+    color: var(--muted);
+    padding: 12px 14px;
+}
+
+.absen-tabbar {
+    display: flex;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    position: sticky;
+    bottom: 0;
+    z-index: 30;
+}
+
+.absen-tab {
+    flex: 1;
+    min-height: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.absen-tab svg {
+    width: 22px;
+    height: 22px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.absen-tab.on {
+    color: var(--accent-text);
+}
+
+.absen-note {
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.absen-note a {
+    color: var(--accent-text);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.absen-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.absen-link {
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    color: var(--accent-text);
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 4px 0;
+}
+
+.absen-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.absen-alert {
+    border-radius: var(--r-card);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 12px 14px;
+    font-size: 14px;
+    color: var(--ink);
+    margin-bottom: 12px;
+}
+
+.absen-alert--error {
+    color: #b91c1c;
+}
+
+html.dark .absen-alert--error {
+    color: #f87171;
+}
+
+.absen-alert--success {
+    color: var(--accent-text);
+}
