@@ -28,3 +28,20 @@ it('does not hardcode a dark html class in the employee layout', function () {
 
     expect($layout)->not->toContain('class="dark"');
 });
+
+it('renders the theme button with x-data on the login and absen pages', function () {
+    $pattern = '/<button(?=[^>]*\bx-data\b)(?=[^>]*aria-label="Ubah tema")[^>]*>/';
+
+    $loginHtml = $this->get(route('login'))->assertOk()->getContent();
+
+    expect($loginHtml)->toMatch($pattern);
+
+    $user = User::factory()->employee()->create();
+
+    $absenHtml = $this->actingAs($user)
+        ->get(route('attendance.check-in'))
+        ->assertOk()
+        ->getContent();
+
+    expect($absenHtml)->toMatch($pattern);
+});
