@@ -45,8 +45,7 @@ it('renders the bottom tab bar pointing to real routes', function () {
         ->assertOk()
         ->assertSee(route('attendance.check-in'))
         ->assertSee(route('attendance.history'))
-        ->assertSee(route('attendance.face'))
-        ->assertSee(route('settings.password'));
+        ->assertSee(route('attendance.face'));
 });
 
 it('renders the last attendance history rows', function () {

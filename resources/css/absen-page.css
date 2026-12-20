@@ -91,6 +91,117 @@
     flex: none;
 }
 
+[x-cloak] {
+    display: none !important;
+}
+
+.absen-profile {
+    position: relative;
+}
+
+.absen-profile-trigger {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 0;
+    background: transparent;
+    padding: 4px 6px;
+    border-radius: 12px;
+    cursor: pointer;
+    color: var(--ink);
+    min-width: 0;
+}
+
+.absen-profile-trigger:hover {
+    background: var(--soft);
+}
+
+.absen-profile-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.absen-profile-chevron {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: var(--muted);
+    transition: transform 0.15s ease;
+}
+
+.absen-profile-chevron.rotate-180 {
+    transform: rotate(180deg);
+}
+
+.absen-profile-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 40;
+    width: 240px;
+    max-width: calc(100vw - 36px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    box-shadow: 0 12px 32px rgba(18, 32, 28, 0.16);
+    overflow: hidden;
+}
+
+.absen-profile-menu-header {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+}
+
+.absen-profile-menu-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.absen-profile-menu-email {
+    font-size: 12.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.absen-profile-item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 14px;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    color: var(--ink);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.absen-profile-item:hover {
+    background: var(--soft);
+}
+
+.absen-profile-menu form {
+    border-top: 1px solid var(--line);
+}
+
 .absen-main {
     flex: 1;
     width: 100%;
@@ -328,10 +439,11 @@ html.dark .absen-vf {
     position: sticky;
     bottom: 0;
     z-index: 30;
+    padding-bottom: env(safe-area-inset-bottom);
 }
 
 .absen-tab {
-    flex: 1;
+    flex: 1 1 0;
     min-height: 60px;
     display: flex;
     flex-direction: column;
@@ -341,6 +453,8 @@ html.dark .absen-vf {
     font-size: 11.5px;
     font-weight: 600;
     color: var(--muted);
+    text-align: center;
+    white-space: nowrap;
     text-decoration: none;
 }
 
