@@ -142,34 +142,11 @@
         </table>
     </div>
 
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-center gap-3">
-            <flux:select wire:model.live="perPage" class="w-24" aria-label="Baris per halaman">
-                <option value="15">15</option>
-                <option value="25">25</option>
-                <option value="50">50</option>
-                <option value="100">100</option>
-            </flux:select>
-            <span class="text-sm text-zinc-500">baris per halaman</span>
-        </div>
+    {{ $attendances->links() }}
 
-        <div class="flex items-center gap-4">
-            <span class="text-sm text-zinc-500">
-                @if ($attendances->total() > 0)
-                    Menampilkan {{ $attendances->firstItem() }}–{{ $attendances->lastItem() }} dari {{ $attendances->total() }} absensi
-                @else
-                    Tidak ada absensi
-                @endif
-            </span>
-            @if ($attendances->hasPages())
-                <flux:pagination :paginator="$attendances" />
-            @endif
-        </div>
-    </div>
-
-    @if ($unattended->total() > 0)
+    @if ($unattended->isNotEmpty())
         <div>
-            <h2 class="text-lg font-semibold">Kode tanpa absen masuk ({{ $unattended->total() }})</h2>
+            <h2 class="text-lg font-semibold">Kode tanpa absen masuk</h2>
             <p class="text-sm text-zinc-500">Cuti atau lembur hari libur yang tidak punya baris absen pada filter ini.</p>
         </div>
         <div class="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700">
@@ -200,14 +177,6 @@
                     @endforeach
                 </tbody>
             </table>
-        </div>
-        <div class="flex items-center justify-between gap-4">
-            <span class="text-sm text-zinc-500">
-                Menampilkan {{ $unattended->firstItem() }}–{{ $unattended->lastItem() }} dari {{ $unattended->total() }}
-            </span>
-            @if ($unattended->hasPages())
-                <flux:pagination :paginator="$unattended" />
-            @endif
         </div>
     @endif
 
