@@ -2,14 +2,13 @@
 
 namespace App\Livewire\Admin;
 
-use App\Enums\Role;
 use App\Exports\AttendanceCodeSheetExport;
 use App\Models\AttendanceCode;
 use App\Models\HeroEmployeeCache;
-use App\Models\Office;
 use App\Models\User;
 use App\Services\AttendanceCodeEngine;
 use App\Services\DayTypeService;
+use App\Support\AdminScope;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
@@ -124,6 +123,8 @@ class AttendanceSheet extends Component
 
     public function openCell(int $userId, string $date): void
     {
+        $this->scope()->employeeQuery()->findOrFail($userId);
+
         $date = Carbon::parse($date)->toDateString();
         $code = AttendanceCode::forUserDate($userId, $date);
 
@@ -137,6 +138,8 @@ class AttendanceSheet extends Component
 
     public function saveOverride(): void
     {
+        $this->scope()->employeeQuery()->findOrFail($this->selectedUserId);
+
         $data = $this->validate([
             'overrideCode' => ['required', 'string', 'max:20'],
             'overrideReason' => ['required', 'string', 'max:500'],
@@ -195,15 +198,16 @@ class AttendanceSheet extends Component
             'employees' => $employees,
             'days' => $days,
             'codes' => $codes,
-            'offices' => Office::query()->orderBy('name')->get(),
+            'offices' => $this->scope()->officeQuery()->orderBy('name')->get(),
             'period' => $start->translatedFormat('d M Y').' – '.$end->translatedFormat('d M Y'),
             'rangeLimited' => $rangeLimited,
             'selectedCode' => $selectedCode,
-            'selectedUser' => $this->selectedUserId ? User::query()->find($this->selectedUserId) : null,
+            'selectedUser' => $this->selectedUserId ? $this->scope()->employeeQuery()->find($this->selectedUserId) : null,
             'positions' => HeroEmployeeCache::query()
                 ->whereIn('nik', $employees->pluck('employee_code')->filter())
                 ->pluck('position', 'nik'),
             'summaryCodes' => self::SUMMARY_CODES,
+            'scopeMessage' => $this->scope()->scopeMessage(),
         ]);
     }
 
@@ -242,10 +246,11 @@ class AttendanceSheet extends Component
 
     private function employeeQuery(): Builder
     {
-        return User::query()
-            ->where('role', Role::Employee)
+        $scope = $this->scope();
+
+        return $scope->employeeQuery()
             ->where('is_active', true)
-            ->when($this->officeId !== '', fn (Builder $query) => $query->where('office_id', $this->officeId))
+            ->when($scope->isGlobal() && $this->officeId !== '', fn (Builder $query) => $query->where('office_id', $this->officeId))
             ->when($this->search !== '', function (Builder $query) {
                 $term = '%'.$this->search.'%';
                 $query->where(function (Builder $inner) use ($term) {
@@ -253,5 +258,10 @@ class AttendanceSheet extends Component
                         ->orWhere('employee_code', 'like', $term);
                 });
             });
+    }
+
+    private function scope(): AdminScope
+    {
+        return AdminScope::for(auth()->user());
     }
 }

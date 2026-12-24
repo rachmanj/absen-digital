@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
+use App\Support\AdminScope;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -10,6 +11,10 @@ class AttendancePhotoController extends Controller
 {
     public function __invoke(Attendance $attendance, string $type): StreamedResponse
     {
+        $viewer = auth()->user();
+        $scope = AdminScope::for($viewer);
+        abort_unless($viewer && $scope->canAccessEmployee($attendance->user), 403);
+
         $path = match ($type) {
             'check-in' => $attendance->check_in_photo,
             'check-out' => $attendance->check_out_photo,

@@ -3,8 +3,8 @@
 namespace App\Livewire\Admin;
 
 use App\Exports\MonthlyAttendanceExport;
-use App\Models\Office;
 use App\Services\ReportService;
+use App\Support\AdminScope;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -54,14 +54,30 @@ class Reports extends Component
     {
         return view('livewire.admin.reports', [
             'rows' => app(ReportService::class)->rows($this->year, $this->month, $this->selectedOfficeId()),
-            'offices' => Office::query()->orderBy('name')->get(),
+            'offices' => $this->scope()->officeQuery()->orderBy('name')->get(),
             'period' => $this->periodLabel(),
+            'scopeMessage' => $this->scope()->scopeMessage(),
         ]);
     }
 
     private function selectedOfficeId(): ?int
     {
-        return $this->officeId !== '' ? (int) $this->officeId : null;
+        $scope = $this->scope();
+
+        if ($scope->isGlobal()) {
+            return $this->officeId !== '' ? (int) $this->officeId : null;
+        }
+
+        if ($scope->isBound()) {
+            return $scope->officeId();
+        }
+
+        return -1;
+    }
+
+    private function scope(): AdminScope
+    {
+        return AdminScope::for(auth()->user());
     }
 
     private function periodLabel(): string

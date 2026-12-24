@@ -4,6 +4,8 @@
         <p class="text-sm text-zinc-500">Foto dan jarak hanya ada pada absen metode selfie.</p>
     </div>
 
+    @include('livewire.admin.partials.scope-notice', ['message' => $scopeMessage ?? null])
+
     <div class="grid gap-3 md:grid-cols-5">
         <flux:input wire:model.live="from" type="date" label="Dari" />
         <flux:input wire:model.live="to" type="date" label="Sampai" />

@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\Office;
 use App\Models\Site;
+use App\Support\AdminScope;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -40,6 +41,8 @@ class Offices extends Component
 
     public function create(): void
     {
+        $this->guardWrite();
+
         $this->resetForm();
         $this->showForm = true;
     }
@@ -62,6 +65,8 @@ class Offices extends Component
 
     public function save(): void
     {
+        $this->guardWrite();
+
         $data = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:500'],
@@ -94,6 +99,8 @@ class Offices extends Component
 
     public function rotateSecret(int $officeId): void
     {
+        $this->guardWrite();
+
         Office::query()->findOrFail($officeId)->update([
             'qr_secret' => Str::random(40),
         ]);
@@ -101,6 +108,8 @@ class Offices extends Component
 
     public function delete(int $officeId): void
     {
+        $this->guardWrite();
+
         $office = Office::query()->findOrFail($officeId);
 
         if ($office->users()->exists() || $office->attendances()->exists()) {
@@ -115,10 +124,24 @@ class Offices extends Component
 
     public function render()
     {
+        $scope = $this->scope();
+
         return view('livewire.admin.offices', [
-            'offices' => Office::query()->with('site')->orderBy('name')->paginate(10),
+            'offices' => $scope->officeQuery()->with('site')->orderBy('name')->paginate(10),
             'sites' => Site::query()->orderBy('code')->get(),
+            'readOnly' => ! $scope->isGlobal(),
+            'scopeMessage' => $scope->scopeMessage(),
         ]);
+    }
+
+    private function scope(): AdminScope
+    {
+        return AdminScope::for(auth()->user());
+    }
+
+    private function guardWrite(): void
+    {
+        abort_unless($this->scope()->isGlobal(), 403);
     }
 
     private function resetForm(): void

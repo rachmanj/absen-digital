@@ -4,8 +4,16 @@
             <h1 class="text-2xl font-semibold">Shift</h1>
             <p class="text-sm text-zinc-500">Jam masuk, toleransi terlambat, dan hari kerja. Jam pulang yang lebih kecil dari jam masuk dihitung sebagai shift malam.</p>
         </div>
-        <flux:button variant="primary" wire:click="create">Tambah shift</flux:button>
+        @unless ($readOnly)
+            <flux:button variant="primary" wire:click="create">Tambah shift</flux:button>
+        @endunless
     </div>
+
+    @include('livewire.admin.partials.scope-notice', ['message' => $scopeMessage ?? null])
+
+    @if ($readOnly)
+        <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">Hanya lihat — pengelolaan shift dilakukan admin HOS/Head Office.</div>
+    @endif
 
     @if ($errorMessage)
         <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{{ $errorMessage }}</div>
@@ -33,8 +41,10 @@
                         </td>
                         <td class="px-4 py-3">
                             <div class="flex justify-end gap-2">
-                                <flux:button size="sm" wire:click="edit({{ $shift->id }})">Ubah</flux:button>
-                                <flux:button size="sm" variant="danger" wire:click="delete({{ $shift->id }})" wire:confirm="Hapus shift ini?">Hapus</flux:button>
+                                @unless ($readOnly)
+                                    <flux:button size="sm" wire:click="edit({{ $shift->id }})">Ubah</flux:button>
+                                    <flux:button size="sm" variant="danger" wire:click="delete({{ $shift->id }})" wire:confirm="Hapus shift ini?">Hapus</flux:button>
+                                @endunless
                             </div>
                         </td>
                     </tr>

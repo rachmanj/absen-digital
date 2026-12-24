@@ -7,6 +7,8 @@
         <flux:button variant="primary" wire:click="create">Tambah karyawan</flux:button>
     </div>
 
+    @include('livewire.admin.partials.scope-notice', ['message' => $scopeMessage ?? null])
+
     @if ($faceMessage)
         <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{{ $faceMessage }}</div>
     @endif
@@ -78,12 +80,20 @@
                 <flux:input wire:model="employee_code" label="Kode karyawan" required />
                 <flux:input wire:model="phone" label="Telepon" />
             </div>
-            <flux:select wire:model="office_id" label="Kantor" required>
-                <option value="">Pilih kantor</option>
-                @foreach ($offices as $office)
-                    <option value="{{ $office->id }}">{{ $office->name }}</option>
-                @endforeach
-            </flux:select>
+            @if ($readOnlyOffice)
+                <flux:select wire:model="office_id" label="Kantor" disabled>
+                    @foreach ($offices as $office)
+                        <option value="{{ $office->id }}">{{ $office->name }}</option>
+                    @endforeach
+                </flux:select>
+            @else
+                <flux:select wire:model="office_id" label="Kantor" required>
+                    <option value="">Pilih kantor</option>
+                    @foreach ($offices as $office)
+                        <option value="{{ $office->id }}">{{ $office->name }}</option>
+                    @endforeach
+                </flux:select>
+            @endif
             <flux:select wire:model="shift_id" label="Shift" required>
                 <option value="">Pilih shift</option>
                 @foreach ($shifts as $shift)

@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\Office;
 use App\Services\QrTokenService;
+use App\Support\AdminScope;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -17,6 +18,7 @@ class Kiosk extends Component
 
     public function mount(Office $office): void
     {
+        abort_unless(AdminScope::for(auth()->user())->canAccessOffice($office->id), 403);
         abort_unless($office->is_active, 404);
 
         $this->office = $office;

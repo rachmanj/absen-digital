@@ -4,10 +4,10 @@ namespace App\Livewire\Admin;
 
 use App\Enums\Role;
 use App\Exceptions\AttendanceException;
-use App\Models\Office;
 use App\Models\Shift;
 use App\Models\User;
 use App\Services\FaceMatchService;
+use App\Support\AdminScope;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -45,6 +45,12 @@ class Employees extends Component
     public function create(): void
     {
         $this->resetForm();
+        $scope = $this->scope();
+
+        if (! $scope->isGlobal()) {
+            $this->office_id = (string) $scope->officeId();
+        }
+
         $this->showForm = true;
     }
 
@@ -65,12 +71,18 @@ class Employees extends Component
 
     public function save(): void
     {
+        $scope = $this->scope();
+
+        $officeRule = $scope->isGlobal()
+            ? ['required', 'exists:offices,id']
+            : ['required', 'in:'.$scope->officeId()];
+
         $data = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->editingId)],
             'employee_code' => ['required', 'string', 'max:50', Rule::unique('users', 'employee_code')->ignore($this->editingId)],
             'phone' => ['nullable', 'string', 'max:30'],
-            'office_id' => ['required', 'exists:offices,id'],
+            'office_id' => $officeRule,
             'shift_id' => ['required', 'exists:shifts,id'],
             'is_active' => ['boolean'],
             'password' => [$this->editingId ? 'nullable' : 'required', 'string', 'min:8'],
@@ -81,7 +93,7 @@ class Employees extends Component
             'email' => $data['email'],
             'employee_code' => $data['employee_code'],
             'phone' => $data['phone'] ?: null,
-            'office_id' => $data['office_id'],
+            'office_id' => $scope->isGlobal() ? $data['office_id'] : $scope->officeId(),
             'shift_id' => $data['shift_id'],
             'is_active' => $data['is_active'],
             'role' => Role::Employee,
@@ -116,10 +128,14 @@ class Employees extends Component
 
     public function render()
     {
+        $scope = $this->scope();
+
         return view('livewire.admin.employees', [
             'employees' => $this->employeesQuery()->with(['office', 'shift'])->orderBy('name')->paginate(10),
-            'offices' => Office::query()->orderBy('name')->get(),
+            'offices' => $scope->officeQuery()->orderBy('name')->get(),
             'shifts' => Shift::query()->orderBy('name')->get(),
+            'scopeMessage' => $scope->scopeMessage(),
+            'readOnlyOffice' => ! $scope->isGlobal(),
         ]);
     }
 
@@ -136,7 +152,12 @@ class Employees extends Component
 
     private function employeesQuery()
     {
-        return User::query()->where('role', Role::Employee);
+        return $this->scope()->employeeQuery();
+    }
+
+    private function scope(): AdminScope
+    {
+        return AdminScope::for(auth()->user());
     }
 
     private function resetForm(): void

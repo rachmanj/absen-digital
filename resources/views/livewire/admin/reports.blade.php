@@ -10,6 +10,8 @@
         </div>
     </div>
 
+    @include('livewire.admin.partials.scope-notice', ['message' => $scopeMessage ?? null])
+
     <div class="grid gap-3 md:grid-cols-3">
         <flux:select wire:model.live="month" label="Bulan">
             @for ($m = 1; $m <= 12; $m++)

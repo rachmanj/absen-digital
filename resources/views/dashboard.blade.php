@@ -11,7 +11,16 @@
 
         @if ($user->isAdmin())
             @php
-                $today = \App\Models\Attendance::query()->whereDate('date', today());
+                $scope = \App\Support\AdminScope::for($user);
+                if ($scope->isGlobal()) {
+                    $today = \App\Models\Attendance::query()->whereDate('date', today());
+                } elseif ($scope->isBound()) {
+                    $today = \App\Models\Attendance::query()
+                        ->whereDate('date', today())
+                        ->whereHas('user', fn ($q) => $q->where('office_id', $scope->officeId()));
+                } else {
+                    $today = \App\Models\Attendance::query()->whereRaw('1 = 0');
+                }
                 $present = (clone $today)->whereNotNull('check_in_at')->distinct()->count('user_id');
                 $late = (clone $today)->where('status', \App\Enums\AttendanceStatus::Late)->distinct()->count('user_id');
                 $open = (clone $today)->whereNotNull('check_in_at')->whereNull('check_out_at')->distinct()->count('user_id');

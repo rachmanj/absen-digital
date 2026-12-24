@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Services\AttendanceService;
 use App\Services\QrTokenService;
 use Carbon\Carbon;
-use Livewire\Volt\Volt;
+use Livewire\Livewire;
 
 afterEach(function () {
     Carbon::setTestNow();
@@ -91,7 +91,10 @@ it('converts the local check-in accessor to the office timezone', function () {
 });
 
 it('saves the timezone through the offices component', function () {
-    Volt::test(Offices::class)
+    $admin = User::factory()->admin()->create();
+
+    Livewire::actingAs($admin)
+        ->test(Offices::class)
         ->set('name', 'Head Office')
         ->set('latitude', '-1.2653450')
         ->set('longitude', '116.8312660')
@@ -107,7 +110,10 @@ it('saves the timezone through the offices component', function () {
 });
 
 it('rejects an invalid timezone through the offices component', function () {
-    Volt::test(Offices::class)
+    $admin = User::factory()->admin()->create();
+
+    Livewire::actingAs($admin)
+        ->test(Offices::class)
         ->set('name', 'Head Office')
         ->set('latitude', '-1.2653450')
         ->set('longitude', '116.8312660')

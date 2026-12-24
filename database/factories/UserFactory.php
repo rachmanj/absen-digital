@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Enums\Role;
 use App\Models\Office;
 use App\Models\Shift;
+use App\Models\Site;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -51,7 +52,11 @@ class UserFactory extends Factory
         return $this->state(fn () => [
             'role' => Role::Admin,
             'employee_code' => null,
-            'office_id' => null,
+            'office_id' => function () {
+                Site::query()->firstOrCreate(['code' => 'HO'], ['name' => 'Head Office', 'profile' => 'office', 'base_present_code' => 'HO2']);
+
+                return Office::factory()->create(['site_code' => 'HO'])->id;
+            },
             'shift_id' => null,
             'is_active' => true,
         ]);

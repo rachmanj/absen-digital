@@ -17,6 +17,8 @@
         <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">{{ $statusMessage }}</div>
     @endif
 
+    @include('livewire.admin.partials.scope-notice', ['message' => $scopeMessage ?? null])
+
     <div class="grid gap-3 md:grid-cols-4">
         <flux:input wire:model.live="from" type="date" label="Dari" />
         <flux:input wire:model.live="to" type="date" label="Sampai" />

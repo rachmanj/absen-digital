@@ -6,8 +6,7 @@ use App\Enums\AttendanceMethod;
 use App\Models\Attendance;
 use App\Models\AttendanceCode;
 use App\Models\MatrixRule;
-use App\Models\Office;
-use App\Models\User;
+use App\Support\AdminScope;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -57,7 +56,7 @@ class Attendances extends Component
 
     public function openOverride(int $userId, string $workDate): void
     {
-        User::query()->findOrFail($userId);
+        $this->scope()->employeeQuery()->findOrFail($userId);
 
         $code = AttendanceCode::forUserDate($userId, $workDate);
         if (! $code->exists) {
@@ -78,7 +77,10 @@ class Attendances extends Component
             'overrideReason' => ['required', 'string', 'max:500'],
         ]);
 
-        $code = AttendanceCode::query()->findOrFail($this->overrideCodeId);
+        $code = AttendanceCode::query()
+            ->whereKey($this->overrideCodeId)
+            ->whereHas('user', fn ($user) => $user->whereIn('id', $this->scope()->employeeQuery()->select('id')))
+            ->firstOrFail();
         $code->update([
             'final_code' => $data['overrideCode'],
             'is_overridden' => true,
@@ -101,8 +103,21 @@ class Attendances extends Component
 
     public function render()
     {
+        $scope = $this->scope();
+
+        if (! $scope->isGlobal()) {
+            $this->officeId = $scope->isBound() ? (string) $scope->officeId() : '';
+        }
+
         $attendances = Attendance::query()
             ->with(['user.office', 'office', 'shift'])
+            ->when(! $scope->isGlobal(), function ($query) use ($scope) {
+                if ($scope->isBound()) {
+                    $query->whereHas('user', fn ($user) => $user->where('office_id', $scope->officeId()));
+                } else {
+                    $query->whereRaw('1 = 0');
+                }
+            })
             ->when($this->from !== '', fn ($query) => $query->whereDate('date', '>=', $this->from))
             ->when($this->to !== '', fn ($query) => $query->whereDate('date', '<=', $this->to))
             ->when($this->officeId !== '', fn ($query) => $query->where('office_id', $this->officeId))
@@ -140,6 +155,13 @@ class Attendances extends Component
 
         $unattended = AttendanceCode::query()
             ->with(['user.office', 'traces'])
+            ->when(! $scope->isGlobal(), function ($query) use ($scope) {
+                if ($scope->isBound()) {
+                    $query->whereHas('user', fn ($user) => $user->where('office_id', $scope->officeId()));
+                } else {
+                    $query->whereRaw('1 = 0');
+                }
+            })
             ->when($this->from !== '', fn ($query) => $query->whereDate('work_date', '>=', $this->from))
             ->when($this->to !== '', fn ($query) => $query->whereDate('work_date', '<=', $this->to))
             ->when($this->officeId !== '', fn ($query) => $query->whereHas('user', fn ($user) => $user->where('office_id', $this->officeId)))
@@ -157,17 +179,29 @@ class Attendances extends Component
             ->limit(50)
             ->get();
 
+        $traceCode = $this->traceCodeId
+            ? AttendanceCode::query()
+                ->with(['traces', 'user'])
+                ->whereKey($this->traceCodeId)
+                ->whereHas('user', fn ($user) => $user->whereIn('id', $scope->employeeQuery()->select('id')))
+                ->first()
+            : null;
+
         return view('livewire.admin.attendances', [
             'attendances' => $attendances,
             'codes' => $codes,
             'unattended' => $unattended,
-            'traceCode' => $this->traceCodeId
-                ? AttendanceCode::query()->with(['traces', 'user'])->find($this->traceCodeId)
-                : null,
-            'offices' => Office::query()->orderBy('name')->get(),
+            'traceCode' => $traceCode,
+            'offices' => $scope->officeQuery()->orderBy('name')->get(),
             'methods' => AttendanceMethod::cases(),
             'codeOptions' => $this->codeOptions(),
+            'scopeMessage' => $scope->scopeMessage(),
         ]);
+    }
+
+    private function scope(): AdminScope
+    {
+        return AdminScope::for(auth()->user());
     }
 
     /**

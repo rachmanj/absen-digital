@@ -4,8 +4,16 @@
             <h1 class="text-2xl font-semibold">Kantor</h1>
             <p class="text-sm text-zinc-500">Titik lokasi, radius absen selfie, dan QR kiosk.</p>
         </div>
-        <flux:button variant="primary" wire:click="create">Tambah kantor</flux:button>
+        @unless ($readOnly)
+            <flux:button variant="primary" wire:click="create">Tambah kantor</flux:button>
+        @endunless
     </div>
+
+    @include('livewire.admin.partials.scope-notice', ['message' => $scopeMessage ?? null])
+
+    @if ($readOnly)
+        <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">Hanya lihat — pengelolaan kantor dilakukan admin HOS/Head Office.</div>
+    @endif
 
     @if ($errorMessage)
         <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{{ $errorMessage }}</div>
@@ -37,9 +45,11 @@
                                 @if ($office->is_active)
                                     <flux:button size="sm" :href="route('admin.kiosk', $office)" wire:navigate>Kiosk</flux:button>
                                 @endif
-                                <flux:button size="sm" wire:click="edit({{ $office->id }})">Ubah</flux:button>
-                                <flux:button size="sm" wire:click="rotateSecret({{ $office->id }})" wire:confirm="Ganti kode rahasia QR kantor ini? QR yang sedang tampil akan langsung tidak berlaku.">Ganti QR</flux:button>
-                                <flux:button size="sm" variant="danger" wire:click="delete({{ $office->id }})" wire:confirm="Hapus kantor ini?">Hapus</flux:button>
+                                @unless ($readOnly)
+                                    <flux:button size="sm" wire:click="edit({{ $office->id }})">Ubah</flux:button>
+                                    <flux:button size="sm" wire:click="rotateSecret({{ $office->id }})" wire:confirm="Ganti kode rahasia QR kantor ini? QR yang sedang tampil akan langsung tidak berlaku.">Ganti QR</flux:button>
+                                    <flux:button size="sm" variant="danger" wire:click="delete({{ $office->id }})" wire:confirm="Hapus kantor ini?">Hapus</flux:button>
+                                @endunless
                             </div>
                         </td>
                     </tr>

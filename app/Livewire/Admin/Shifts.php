@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Models\Shift;
+use App\Support\AdminScope;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -33,12 +34,16 @@ class Shifts extends Component
 
     public function create(): void
     {
+        $this->guardWrite();
+
         $this->resetForm();
         $this->showForm = true;
     }
 
     public function edit(int $shiftId): void
     {
+        $this->guardWrite();
+
         $shift = Shift::query()->findOrFail($shiftId);
         $this->editingId = $shift->id;
         $this->name = $shift->name;
@@ -52,6 +57,8 @@ class Shifts extends Component
 
     public function save(): void
     {
+        $this->guardWrite();
+
         $data = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'start_time' => ['required', 'date_format:H:i'],
@@ -81,6 +88,8 @@ class Shifts extends Component
 
     public function delete(int $shiftId): void
     {
+        $this->guardWrite();
+
         $shift = Shift::query()->findOrFail($shiftId);
 
         if ($shift->users()->exists() || $shift->attendances()->exists()) {
@@ -95,6 +104,8 @@ class Shifts extends Component
 
     public function render()
     {
+        $scope = $this->scope();
+
         return view('livewire.admin.shifts', [
             'shifts' => Shift::query()->orderBy('name')->paginate(10),
             'dayLabels' => [
@@ -106,7 +117,19 @@ class Shifts extends Component
                 6 => 'Sabtu',
                 7 => 'Minggu',
             ],
+            'readOnly' => ! $scope->isGlobal(),
+            'scopeMessage' => $scope->scopeMessage(),
         ]);
+    }
+
+    private function scope(): AdminScope
+    {
+        return AdminScope::for(auth()->user());
+    }
+
+    private function guardWrite(): void
+    {
+        abort_unless($this->scope()->isGlobal(), 403);
     }
 
     private function resetForm(): void

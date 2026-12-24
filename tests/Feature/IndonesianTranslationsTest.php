@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Lang;
+use Livewire\Livewire;
 use Livewire\Volt\Volt;
 use Tests\TestCase;
 
@@ -38,7 +39,10 @@ class IndonesianTranslationsTest extends TestCase
 
     public function test_validation_messages_are_indonesian(): void
     {
-        $component = Volt::test(Offices::class)
+        $admin = User::factory()->admin()->create();
+
+        $component = Livewire::actingAs($admin)
+            ->test(Offices::class)
             ->set('name', '')
             ->set('latitude', 'x')
             ->call('save');
