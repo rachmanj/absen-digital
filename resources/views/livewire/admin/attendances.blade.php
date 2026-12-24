@@ -41,7 +41,12 @@
                     <tr class="border-t border-zinc-200 dark:border-zinc-700" wire:key="attendance-{{ $row->id }}">
                         <td class="px-4 py-3">
                             <div class="font-medium">{{ $row->user?->name }}</div>
-                            <div class="text-xs text-zinc-500">{{ $row->office?->name }}</div>
+                            <div class="text-xs text-zinc-500">
+                                {{ $row->office?->name }}
+                                @if ($row->user && $row->user->office_id !== $row->office_id)
+                                    <span class="text-[10px] font-medium text-amber-600 dark:text-amber-400">Kunjungan</span>
+                                @endif
+                            </div>
                         </td>
                         <td class="px-4 py-3">
                             {{ $row->date->translatedFormat('d M Y') }}

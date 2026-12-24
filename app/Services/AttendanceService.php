@@ -48,7 +48,14 @@ class AttendanceService
 
     public function checkInWithQr(User $user, string $payload, Request $request): Attendance
     {
-        $office = $this->prepare($user);
+        $this->prepare($user);
+
+        $office = $this->officeFromQrPayload($payload);
+
+        if ($office === null || ! $office->is_active) {
+            throw new AttendanceException('QR tidak valid, kedaluwarsa, sudah dipakai, atau bukan milik kantor Anda.');
+        }
+
         $attendance = $this->consumeQr($office, $payload, fn () => $this->checkIn($user, $office, AttendanceMethod::Qr, $request));
         $this->recordCode($user, $attendance);
 
@@ -57,17 +64,23 @@ class AttendanceService
 
     public function checkOutWithQr(User $user, string $payload, Request $request): Attendance
     {
-        $office = $this->prepare($user);
+        $this->prepare($user);
+
+        $record = $this->currentAttendance($user);
+        $office = $record?->office ?? $user->office;
+
         $attendance = $this->consumeQr($office, $payload, fn () => $this->checkOut($user, $office, AttendanceMethod::Qr, $request));
         $this->recordCode($user, $attendance);
 
         return $attendance;
     }
 
-    public function checkInWithSelfie(User $user, float $latitude, float $longitude, float $accuracy, string $photo, Request $request, ?array $faceDescriptor = null, bool $faceMeasured = false): Attendance
+    public function checkInWithSelfie(User $user, float $latitude, float $longitude, float $accuracy, string $photo, Request $request, ?array $faceDescriptor = null, bool $faceMeasured = false, ?int $officeId = null): Attendance
     {
-        $office = $this->prepare($user);
-        $distance = $this->assertSelfieLocation($office, $latitude, $longitude, $accuracy);
+        $this->prepare($user);
+        $resolved = $this->resolveOfficeForLocation($user, $latitude, $longitude, $accuracy, $officeId);
+        $office = $resolved['office'];
+        $distance = $resolved['distance'];
         $confidence = $this->resolveFaceConfidence($user, $faceDescriptor, $faceMeasured);
         $flags = $this->anomalies->flags($user, $latitude, $longitude, $accuracy);
         $path = $this->storePhoto($user, $photo);
@@ -95,7 +108,9 @@ class AttendanceService
 
     public function checkOutWithSelfie(User $user, float $latitude, float $longitude, float $accuracy, string $photo, Request $request, ?array $faceDescriptor = null, bool $faceMeasured = false): Attendance
     {
-        $office = $this->prepare($user);
+        $this->prepare($user);
+        $record = $this->currentAttendance($user);
+        $office = $record?->office ?? $user->office;
         $distance = $this->assertSelfieLocation($office, $latitude, $longitude, $accuracy);
         $confidence = $this->resolveFaceConfidence($user, $faceDescriptor, $faceMeasured);
         $flags = $this->anomalies->flags($user, $latitude, $longitude, $accuracy);
@@ -185,7 +200,7 @@ class AttendanceService
         try {
             return Attendance::query()->create([
                 'user_id' => $user->id,
-                'office_id' => $user->office_id,
+                'office_id' => $office->id,
                 'shift_id' => $user->shift_id,
                 'date' => $date->toDateString(),
                 'session' => ($existing->session ?? 0) + 1,
@@ -240,7 +255,7 @@ class AttendanceService
         return DB::transaction(function () use ($office, $payload, $record) {
             $locked = Office::query()->whereKey($office->id)->lockForUpdate()->firstOrFail();
 
-            if (! $this->qrTokens->verify($locked, $payload)) {
+            if (! $locked->is_active || ! $this->qrTokens->verify($locked, $payload)) {
                 throw new AttendanceException('QR tidak valid, kedaluwarsa, sudah dipakai, atau bukan milik kantor Anda.');
             }
 
@@ -298,6 +313,146 @@ class AttendanceService
         }
 
         return round($distance, 2);
+    }
+
+    private function officeFromQrPayload(string $payload): ?Office
+    {
+        $parts = explode('.', trim($payload), 4);
+        $officeId = $parts[0] ?? '';
+
+        if (! ctype_digit($officeId)) {
+            return null;
+        }
+
+        return Office::query()->find((int) $officeId);
+    }
+
+    /**
+     * @return list<array{office: Office, distance: float}>
+     */
+    private function selfieOfficeCandidates(float $latitude, float $longitude, float $accuracy): array
+    {
+        $maxAccuracy = (float) config('attendance.gps_accuracy_max_meters');
+
+        if ($accuracy < 0 || $accuracy > $maxAccuracy) {
+            throw new AttendanceException('Akurasi GPS terlalu rendah ('.round($accuracy).' m). Pindah ke area terbuka lalu coba lagi.');
+        }
+
+        if ($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
+            throw new AttendanceException('Lokasi GPS tidak valid.');
+        }
+
+        $candidates = [];
+
+        foreach (Office::query()->where('is_active', true)->orderBy('id')->get() as $office) {
+            $distance = $this->geo->distanceMeters(
+                $latitude,
+                $longitude,
+                (float) $office->latitude,
+                (float) $office->longitude,
+            );
+
+            if ($distance <= (float) $office->radius_meters) {
+                $candidates[] = [
+                    'office' => $office,
+                    'distance' => round($distance, 2),
+                ];
+            }
+        }
+
+        usort($candidates, fn ($a, $b) => $a['distance'] <=> $b['distance'] ?: ($a['office']->id <=> $b['office']->id));
+
+        return $candidates;
+    }
+
+    /**
+     * @return list<array{id: int, name: string, distance: float}>
+     */
+    public function officeCandidatesForLocation(float $latitude, float $longitude, float $accuracy): array
+    {
+        try {
+            $candidates = $this->selfieOfficeCandidates($latitude, $longitude, $accuracy);
+        } catch (AttendanceException) {
+            return [];
+        }
+
+        return array_map(
+            fn (array $candidate) => [
+                'id' => $candidate['office']->id,
+                'name' => $candidate['office']->name,
+                'distance' => $candidate['distance'],
+            ],
+            $candidates,
+        );
+    }
+
+    /**
+     * @return array{office: Office, distance: float}
+     */
+    private function resolveOfficeForLocation(User $user, float $latitude, float $longitude, float $accuracy, ?int $preferredOfficeId = null): array
+    {
+        $candidates = $this->selfieOfficeCandidates($latitude, $longitude, $accuracy);
+
+        if ($preferredOfficeId !== null) {
+            foreach ($candidates as $candidate) {
+                if ($candidate['office']->id === $preferredOfficeId) {
+                    return $candidate;
+                }
+            }
+
+            $target = Office::query()->find($preferredOfficeId);
+            $distance = $target
+                ? $this->geo->distanceMeters($latitude, $longitude, (float) $target->latitude, (float) $target->longitude)
+                : 0.0;
+
+            throw new AttendanceException('Anda berada di luar radius kantor ('.number_format($distance, 0, ',', '.').' m).');
+        }
+
+        if ($candidates === []) {
+            throw new AttendanceException('Anda berada di luar radius kantor ('.number_format($this->nearestOfficeDistance($user, $latitude, $longitude), 0, ',', '.').' m).');
+        }
+
+        $closest = $candidates[0];
+
+        if ($user->office_id !== null) {
+            $own = null;
+
+            foreach ($candidates as $candidate) {
+                if ($candidate['office']->id === $user->office_id) {
+                    $own = $candidate;
+
+                    break;
+                }
+            }
+
+            if ($own !== null && ($own['distance'] - $closest['distance']) < 0.5) {
+                return $own;
+            }
+        }
+
+        return $closest;
+    }
+
+    private function nearestOfficeDistance(User $user, float $latitude, float $longitude): float
+    {
+        $nearest = Office::query()
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Office $office) => [
+                'office' => $office,
+                'distance' => $this->geo->distanceMeters($latitude, $longitude, (float) $office->latitude, (float) $office->longitude),
+            ])
+            ->sortBy('distance')
+            ->first();
+
+        $target = $nearest['office'] ?? $user->office;
+
+        if (! $target) {
+            return 0.0;
+        }
+
+        return $this->geo->distanceMeters($latitude, $longitude, (float) $target->latitude, (float) $target->longitude);
     }
 
     private function resolveFaceConfidence(User $user, ?array $faceDescriptor, bool $faceMeasured): ?int

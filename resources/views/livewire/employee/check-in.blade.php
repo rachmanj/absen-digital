@@ -36,26 +36,26 @@
     @if (! $attendance?->check_in_at)
         <div class="absen-status">
             <div class="absen-status-row"><span class="absen-dot" aria-hidden="true"></span> Belum absen masuk</div>
-            <p class="absen-status-meta">{{ $user->office?->name ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}</p>
+            <p class="absen-status-meta">{{ $placeName ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}</p>
         </div>
     @elseif ($checkedOut)
         <div class="absen-status">
             <div class="absen-status-row"><span class="absen-dot absen-dot--neutral" aria-hidden="true"></span> Sudah pulang</div>
-            <p class="absen-status-meta">{{ $user->office?->name ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}@if ($attendance->session > 1) · Sesi {{ $attendance->session }}@endif</p>
+            <p class="absen-status-meta">{{ $placeName ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}@if ($attendance->session > 1) · Sesi {{ $attendance->session }}@endif</p>
             <p class="absen-status-meta">Masuk {{ $attendance->checkInLocal()?->format('H:i') }} · {{ $attendance->check_in_method?->label() }} · {{ $attendance->status?->label() }}</p>
             <p class="absen-status-meta">Pulang {{ $attendance->checkOutLocal()?->format('H:i') }} · {{ $attendance->check_out_method?->label() }}</p>
         </div>
     @elseif ($isLate)
         <div class="absen-status">
             <div class="absen-status-row"><span class="absen-dot" aria-hidden="true"></span> Terlambat {{ $attendance->late_minutes }} menit</div>
-            <p class="absen-status-meta">{{ $user->office?->name ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}@if ($attendance->session > 1) · Sesi {{ $attendance->session }}@endif</p>
+            <p class="absen-status-meta">{{ $placeName ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}@if ($attendance->session > 1) · Sesi {{ $attendance->session }}@endif</p>
             <p class="absen-status-meta">Masuk {{ $attendance->checkInLocal()?->format('H:i') }} · {{ $attendance->check_in_method?->label() }} · {{ $attendance->status?->label() }}</p>
             <p class="absen-status-meta">Belum absen pulang.</p>
         </div>
     @else
         <div class="absen-status">
             <div class="absen-status-row"><span class="absen-dot absen-dot--accent" aria-hidden="true"></span> Masuk normal</div>
-            <p class="absen-status-meta">{{ $user->office?->name ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}@if ($attendance->session > 1) · Sesi {{ $attendance->session }}@endif</p>
+            <p class="absen-status-meta">{{ $placeName ?? 'Kantor belum diatur' }} · {{ $user->shift?->name ?? 'Shift belum diatur' }}@if ($attendance->session > 1) · Sesi {{ $attendance->session }}@endif</p>
             <p class="absen-status-meta">Masuk {{ $attendance->checkInLocal()?->format('H:i') }} · {{ $attendance->check_in_method?->label() }} · {{ $attendance->status?->label() }}</p>
             <p class="absen-status-meta">Belum absen pulang.</p>
         </div>
@@ -107,6 +107,14 @@
         @if ($phase === 'selfie')
             <div class="absen-panel absen-stack" x-data="selfieCapture()" x-init="locate()" wire:key="selfie-phase">
                 <p class="absen-panel-hint" x-text="status"></p>
+                <div x-show="offices.length > 1" class="absen-stack">
+                    <label class="absen-note" for="selfie-office">Kantor terdeteksi</label>
+                    <select id="selfie-office" x-model="officeId" class="absen-select">
+                        <template x-for="o in offices" :key="o.id">
+                            <option :value="o.id" x-text="o.name + ' · ' + Math.round(o.distance) + ' m'"></option>
+                        </template>
+                    </select>
+                </div>
                 <video x-ref="video" class="hidden w-full rounded-2xl bg-black" autoplay playsinline></video>
                 <canvas x-ref="canvas" class="hidden"></canvas>
                 <img x-show="preview" :src="preview" alt="Pratinjau selfie" class="w-full rounded-2xl" />

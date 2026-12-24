@@ -55,19 +55,24 @@ class CheckIn extends Component
         });
     }
 
-    public function submitSelfie(float $latitude, float $longitude, float $accuracy, string $photo, string $descriptorJson = '[]', bool $faceMeasured = false, ?AttendanceService $attendance = null): void
+    public function submitSelfie(float $latitude, float $longitude, float $accuracy, string $photo, string $descriptorJson = '[]', bool $faceMeasured = false, ?AttendanceService $attendance = null, ?int $officeId = null): void
     {
         $attendance ??= app(AttendanceService::class);
         $decoded = json_decode($descriptorJson, true);
         $probe = is_array($decoded) && $decoded !== [] ? $decoded : null;
 
-        $this->submit(function () use ($latitude, $longitude, $accuracy, $photo, $probe, $faceMeasured, $attendance) {
+        $this->submit(function () use ($latitude, $longitude, $accuracy, $photo, $probe, $faceMeasured, $attendance, $officeId) {
             $user = auth()->user();
 
             return $this->needsCheckOut($attendance)
                 ? $attendance->checkOutWithSelfie($user, $latitude, $longitude, $accuracy, $photo, request(), $probe, $faceMeasured)
-                : $attendance->checkInWithSelfie($user, $latitude, $longitude, $accuracy, $photo, request(), $probe, $faceMeasured);
+                : $attendance->checkInWithSelfie($user, $latitude, $longitude, $accuracy, $photo, request(), $probe, $faceMeasured, officeId: $officeId);
         });
+    }
+
+    public function selfieOffices(float $latitude, float $longitude, float $accuracy): array
+    {
+        return app(AttendanceService::class)->officeCandidatesForLocation($latitude, $longitude, $accuracy);
     }
 
     public function render(AttendanceService $attendance)
@@ -88,6 +93,7 @@ class CheckIn extends Component
         return view('livewire.employee.check-in', [
             'user' => $user,
             'attendance' => $record,
+            'placeName' => $record?->office?->name ?? $user->office?->name,
             'action' => $this->actionFor($record, $allowReattendance),
             'allowReattendance' => $allowReattendance,
             'timezone' => $timezone,

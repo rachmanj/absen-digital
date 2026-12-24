@@ -6,6 +6,7 @@ use App\Exceptions\MatrixRuleNotFoundException;
 use App\Models\Attendance;
 use App\Models\AttendanceCode;
 use App\Models\HeroEmployeeCache;
+use App\Models\Office;
 use App\Models\Site;
 use App\Models\User;
 use Carbon\Carbon;
@@ -53,8 +54,18 @@ class AttendanceCodeEngine
         $homeSite = $this->resolveHomeSite($user);
         $activity = $this->activityFor($user);
         $presence = $this->presenceFor($user, $date);
-        $visitSite = $this->resolveVisitSite($date, $activity);
+        $lotVisitSite = $this->resolveVisitSite($date, $activity);
         $dayType = $this->dayTypeService->classify($date, $homeSite ?? ($user->office?->site_code ?: 'HO'));
+
+        $attendanceOffice = $this->attendanceOfficeFor($user, $date);
+        $officeSite = $attendanceOffice?->site_code;
+        $effectiveVisitSite = $lotVisitSite;
+        $visitFromAttendance = false;
+
+        if ($officeSite && $homeSite !== null && $officeSite !== $homeSite) {
+            $effectiveVisitSite = $officeSite;
+            $visitFromAttendance = true;
+        }
 
         $code = AttendanceCode::forUserDate($user->id, $date->toDateString());
 
@@ -64,7 +75,7 @@ class AttendanceCodeEngine
 
         $code->fill([
             'home_site_code' => $homeSite,
-            'visit_site_code' => $visitSite,
+            'visit_site_code' => $effectiveVisitSite,
             'day_type' => $dayType,
             'overtime_hours' => null,
         ]);
@@ -82,7 +93,7 @@ class AttendanceCodeEngine
         $hasPresence = $presence['check_in'] !== null;
 
         if ($this->dayTypeService->isWeekendOrHoliday($dayType) && ! $hasPresence) {
-            $overtime = $this->resolveOvertimeUpgrade($activity, $date, $homeSite, $visitSite);
+            $overtime = $this->resolveOvertimeUpgrade($activity, $date, $homeSite, $lotVisitSite);
             if ($overtime['code']) {
                 $this->trace($code, 'overtime.'.$overtime['code'], $overtime['explanation'], $overtime['inputs']);
                 $this->saveCode($code, $overtime['code']);
@@ -120,14 +131,23 @@ class AttendanceCodeEngine
         }
 
         try {
-            $matrix = $this->matrixResolver->resolve($homeSite, $visitSite, $date);
+            $matrix = $this->matrixResolver->resolve($homeSite, $effectiveVisitSite, $date);
             $baseCode = $matrix['code'];
-            $this->trace($code, 'matrix.visit', "Matriks {$homeSite} × ".($visitSite ?? $homeSite)." → {$baseCode}", [
+            $this->trace($code, 'matrix.visit', "Matriks {$homeSite} × ".($effectiveVisitSite ?? $homeSite)." → {$baseCode}", [
                 'home_site' => $homeSite,
-                'visit_site' => $visitSite ?? $homeSite,
+                'visit_site' => $effectiveVisitSite ?? $homeSite,
                 'code' => $baseCode,
                 'home_source' => $this->homeSource($user, $homeSite),
             ]);
+
+            if ($visitFromAttendance) {
+                $this->trace($code, 'site.visit_attendance', "Absen di kantor lain — kunjungan {$homeSite} × {$officeSite} → {$baseCode}", [
+                    'attendance_office_id' => $attendanceOffice?->id,
+                    'office_site' => $officeSite,
+                    'home_site' => $homeSite,
+                    'code' => $baseCode,
+                ]);
+            }
         } catch (MatrixRuleNotFoundException $exception) {
             $this->trace($code, 'matrix.missing', "Tidak ada aturan matriks untuk {$exception->homeSite} × {$exception->visitSite}", [
                 'home_site' => $exception->homeSite,
@@ -138,7 +158,7 @@ class AttendanceCodeEngine
             return $code->refresh();
         }
 
-        $overtime = $this->resolveOvertimeUpgrade($activity, $date, $homeSite, $visitSite);
+        $overtime = $this->resolveOvertimeUpgrade($activity, $date, $homeSite, $lotVisitSite);
         $final = $overtime['code'] ?: $baseCode;
 
         if ($overtime['code']) {
@@ -307,6 +327,21 @@ class AttendanceCodeEngine
         }
 
         return null;
+    }
+
+    private function attendanceOfficeFor(User $user, Carbon $date): ?Office
+    {
+        $row = Attendance::query()
+            ->where('user_id', $user->id)
+            ->whereDate('date', $date->toDateString())
+            ->orderBy('check_in_at')
+            ->first();
+
+        if (! $row) {
+            return null;
+        }
+
+        return Office::query()->find($row->office_id);
     }
 
     private function resolveHomeSite(User $user): ?string

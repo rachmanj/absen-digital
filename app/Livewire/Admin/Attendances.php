@@ -102,7 +102,7 @@ class Attendances extends Component
     public function render()
     {
         $attendances = Attendance::query()
-            ->with(['user', 'office', 'shift'])
+            ->with(['user.office', 'office', 'shift'])
             ->when($this->from !== '', fn ($query) => $query->whereDate('date', '>=', $this->from))
             ->when($this->to !== '', fn ($query) => $query->whereDate('date', '<=', $this->to))
             ->when($this->officeId !== '', fn ($query) => $query->where('office_id', $this->officeId))

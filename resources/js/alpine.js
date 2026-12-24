@@ -86,6 +86,8 @@ document.addEventListener('alpine:init', () => {
         lat: null,
         lng: null,
         accuracy: null,
+        offices: [],
+        officeId: null,
         preview: null,
         stream: null,
         ready: false,
@@ -99,12 +101,21 @@ document.addEventListener('alpine:init', () => {
             }
 
             navigator.geolocation.getCurrentPosition(
-                (position) => {
+                async (position) => {
                     this.lat = position.coords.latitude;
                     this.lng = position.coords.longitude;
                     this.accuracy = position.coords.accuracy;
                     this.ready = true;
                     this.status = `Lokasi siap. Akurasi sekitar ${Math.round(this.accuracy)} m.`;
+
+                    try {
+                        const list = await this.$wire.selfieOffices(this.lat, this.lng, this.accuracy);
+                        this.offices = list ?? [];
+                        this.officeId = this.offices[0]?.id ?? null;
+                    } catch (error) {
+                        this.offices = [];
+                        this.officeId = null;
+                    }
                 },
                 () => {
                     this.status = 'Lokasi ditolak. Izinkan GPS lalu muat ulang halaman.';
@@ -165,7 +176,7 @@ document.addEventListener('alpine:init', () => {
                 this.status = 'Model wajah tidak termuat. Absen dikirim tanpa skor.';
             }
 
-            await this.$wire.submitSelfie(this.lat, this.lng, this.accuracy, photo, JSON.stringify(descriptor), measured);
+            await this.$wire.submitSelfie(this.lat, this.lng, this.accuracy, photo, JSON.stringify(descriptor), measured, this.officeId ?? null);
         },
         destroy() {
             this.stopCamera();

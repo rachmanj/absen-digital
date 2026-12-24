@@ -526,3 +526,14 @@ html.dark .absen-alert--error {
 .absen-alert--success {
     color: var(--accent-text);
 }
+
+.absen-select {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+}

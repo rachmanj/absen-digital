@@ -60,10 +60,15 @@ it('accepts a current qr token and rejects an expired or foreign one', function 
     expect(fn () => $service->checkInWithQr($other, $stale, request()))
         ->toThrow(AttendanceException::class);
 
-    $foreign = $tokens->payload($user->office);
+    $inactive = Office::factory()->create(['is_active' => false]);
 
-    expect(fn () => $service->checkInWithQr($other, $foreign, request()))
-        ->toThrow(AttendanceException::class);
+    expect(fn () => $service->checkInWithQr($other, $tokens->payload($inactive), request()))
+        ->toThrow(AttendanceException::class, 'QR tidak valid');
+
+    $third = User::factory()->employee()->create(['shift_id' => $user->shift_id]);
+    $cross = $service->checkInWithQr($other, $tokens->payload($third->office), request());
+
+    expect($cross->office_id)->toBe($third->office_id);
 });
 
 it('submits a face photo through the employee page', function () {
