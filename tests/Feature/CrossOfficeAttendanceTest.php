@@ -177,6 +177,43 @@ it('absen pulang lintas kantor memakai kantor check-in', function () {
     expect($checkedOutC->office_id)->toBe($bo->id);
 });
 
+it('memilih kantor terdekat otomatis tanpa pilihan kantor saat selfie di radius kantor BO', function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-16 08:05:00', 'Asia/Jakarta'));
+    Storage::fake('local');
+
+    [$ho, $bo] = xoffOffices();
+    $user = xoffEmployee($ho);
+    $service = app(AttendanceService::class);
+
+    $attendance = $service->checkInWithSelfie($user, -1.2295000, 116.8714000, 12, selfieDataUrl(), request());
+
+    expect($attendance->office_id)->toBe($bo->id);
+
+    $code = AttendanceCode::query()->where('user_id', $user->id)->whereDate('work_date', '2026-12-16')->first();
+
+    expect($code?->final_code)->toBe('HOS2');
+});
+
+it('memilih kantor paling dekat bila dua kantor seradius', function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-16 08:05:00', 'Asia/Jakarta'));
+    Storage::fake('local');
+
+    [$ho, $bo] = xoffOffices();
+    $boNear = Office::factory()->create([
+        'name' => 'Kantor Cabang BO Dekat',
+        'site_code' => 'BO',
+        'latitude' => -1.2290000,
+        'longitude' => 116.8710000,
+        'radius_meters' => 150,
+    ]);
+    $user = xoffEmployee($ho);
+    $service = app(AttendanceService::class);
+
+    $attendance = $service->checkInWithSelfie($user, -1.2291000, 116.8711000, 12, selfieDataUrl(), request());
+
+    expect($attendance->office_id)->toBe($boNear->id);
+});
+
 function xoffOffices(): array
 {
     $ho = Office::factory()->create([
