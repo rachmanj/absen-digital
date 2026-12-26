@@ -80,7 +80,13 @@ class Employees extends Component
             ? ['required', 'exists:offices,id']
             : ['required', 'in:'.$scope->officeId()];
 
-        $isKiosk = $this->role === Role::Kiosk->value;
+        $existing = $this->editingId
+            ? $this->employeesQuery(includeKiosk: true)->findOrFail($this->editingId)
+            : null;
+
+        $isKiosk = $existing
+            ? $existing->role === Role::Kiosk
+            : $this->role === Role::Kiosk->value;
 
         $employeeCodeRules = $isKiosk
             ? ['nullable', 'string', 'max:50']
@@ -90,7 +96,7 @@ class Employees extends Component
             $employeeCodeRules[] = Rule::unique('users', 'employee_code')->ignore($this->editingId);
         }
 
-        $data = $this->validate([
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->editingId)],
             'employee_code' => $employeeCodeRules,
@@ -99,10 +105,13 @@ class Employees extends Component
             'shift_id' => $isKiosk ? ['nullable', 'exists:shifts,id'] : ['required', 'exists:shifts,id'],
             'is_active' => ['boolean'],
             'password' => [$this->editingId ? 'nullable' : 'required', 'string', 'min:8'],
-            'role' => ['required', Rule::in([Role::Employee->value, Role::Kiosk->value])],
-        ]);
+        ];
 
-        $role = Role::from($data['role']);
+        if (! $this->editingId) {
+            $rules['role'] = ['required', Rule::in([Role::Employee->value, Role::Kiosk->value])];
+        }
+
+        $data = $this->validate($rules);
 
         $payload = [
             'name' => $data['name'],
@@ -112,15 +121,15 @@ class Employees extends Component
             'office_id' => $scope->isGlobal() ? $data['office_id'] : $scope->officeId(),
             'shift_id' => $isKiosk ? ($data['shift_id'] ?: null) : $data['shift_id'],
             'is_active' => $data['is_active'],
-            'role' => $role,
+            'role' => $existing ? $existing->role : Role::from($data['role']),
         ];
 
         if ($data['password']) {
             $payload['password'] = $data['password'];
         }
 
-        if ($this->editingId) {
-            $this->employeesQuery(includeKiosk: true)->findOrFail($this->editingId)->update($payload);
+        if ($existing) {
+            $existing->update($payload);
         } else {
             User::query()->create([
                 ...$payload,

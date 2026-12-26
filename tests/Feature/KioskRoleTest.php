@@ -155,6 +155,34 @@ it('membuat karyawan biasa tetap menyimpan role employee', function () {
         ->and($employee->shift_id)->toBe($shift->id);
 });
 
+it('edit karyawan mengabaikan role kiosk yang dikirim dan tetap employee', function () {
+    $admin = User::factory()->admin()->create();
+    $employee = User::factory()->employee()->create();
+
+    Livewire::actingAs($admin)
+        ->test(Employees::class)
+        ->call('edit', $employee->id)
+        ->set('role', 'kiosk')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($employee->fresh()->role)->toBe(Role::Employee);
+});
+
+it('edit petugas QR mengabaikan role employee yang dikirim dan tetap kiosk', function () {
+    $admin = User::factory()->admin()->create();
+    $kiosk = User::factory()->kiosk()->create();
+
+    Livewire::actingAs($admin)
+        ->test(Employees::class)
+        ->call('edit', $kiosk->id)
+        ->set('role', 'employee')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($kiosk->fresh()->role)->toBe(Role::Kiosk);
+});
+
 it('employeeQuery tanpa argumen tetap hanya mengembalikan karyawan', function () {
     $office = Office::factory()->create();
     $employee = User::factory()->employee()->create(['office_id' => $office->id]);
