@@ -113,6 +113,14 @@
                             @if ($code?->is_overridden)
                                 <div class="text-xs text-zinc-500">Diubah admin</div>
                             @endif
+                            @if ($code?->needs_review && ! $code?->is_overridden)
+                                <div class="mt-1 flex items-start gap-1 text-xs text-amber-600 dark:text-amber-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" />
+                                    </svg>
+                                    <span>Perlu diperiksa: {{ $code->review_reason }}</span>
+                                </div>
+                            @endif
                             <div class="mt-2 flex flex-wrap gap-2">
                                 @if ($code)
                                     <button type="button" class="text-xs underline" wire:click="openTrace({{ $code->id }})">Jejak</button>
@@ -191,6 +199,11 @@
         <form wire:submit="saveOverride" class="space-y-4">
             <h2 class="text-lg font-semibold">Ubah kode absensi</h2>
             <p class="text-sm text-zinc-500">Kode ini tidak ditimpa saat absen dihitung ulang.</p>
+            @if ($selectedCode?->needs_review)
+                <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                    Perlu diperiksa: {{ $selectedCode->review_reason }}
+                </div>
+            @endif
             <flux:select wire:model="overrideCode" label="Kode" required>
                 <option value="">Pilih kode</option>
                 @foreach ($codeOptions as $option)

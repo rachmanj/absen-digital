@@ -187,11 +187,20 @@ class Attendances extends Component
                 ->first()
             : null;
 
+        $selectedCode = $this->overrideCodeId
+            ? AttendanceCode::query()
+                ->with('traces')
+                ->whereKey($this->overrideCodeId)
+                ->whereHas('user', fn ($user) => $user->whereIn('id', $scope->employeeQuery()->select('id')))
+                ->first()
+            : null;
+
         return view('livewire.admin.attendances', [
             'attendances' => $attendances,
             'codes' => $codes,
             'unattended' => $unattended,
             'traceCode' => $traceCode,
+            'selectedCode' => $selectedCode,
             'offices' => $scope->officeQuery()->orderBy('name')->get(),
             'methods' => AttendanceMethod::cases(),
             'codeOptions' => $this->codeOptions(),

@@ -18,6 +18,8 @@ class AttendanceCode extends Model
         'final_code',
         'is_overridden',
         'override_reason',
+        'needs_review',
+        'review_reason',
         'overtime_hours',
     ];
 
@@ -26,6 +28,7 @@ class AttendanceCode extends Model
         return [
             'work_date' => 'date',
             'is_overridden' => 'boolean',
+            'needs_review' => 'boolean',
             'overtime_hours' => 'decimal:2',
         ];
     }

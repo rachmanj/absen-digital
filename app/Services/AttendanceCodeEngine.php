@@ -67,6 +67,8 @@ class AttendanceCodeEngine
             $visitFromAttendance = true;
         }
 
+        $needsReview = $visitFromAttendance && $lotVisitSite === null;
+
         $code = AttendanceCode::forUserDate($user->id, $date->toDateString());
 
         if ($code->exists && $code->is_overridden) {
@@ -78,6 +80,8 @@ class AttendanceCodeEngine
             'visit_site_code' => $effectiveVisitSite,
             'day_type' => $dayType,
             'overtime_hours' => null,
+            'needs_review' => $needsReview,
+            'review_reason' => $needsReview ? "Absen di kantor lain ({$officeSite}) tanpa LOT approved" : null,
         ]);
         $code->save();
         $code->traces()->delete();
@@ -147,6 +151,14 @@ class AttendanceCodeEngine
                     'home_site' => $homeSite,
                     'code' => $baseCode,
                 ]);
+
+                if ($lotVisitSite === null) {
+                    $this->trace($code, 'visit.no_lot', 'Absen di kantor lain tanpa LOT approved — perlu diperiksa admin', [
+                        'attendance_office_id' => $attendanceOffice?->id,
+                        'office_site' => $officeSite,
+                        'home_site' => $homeSite,
+                    ]);
+                }
             }
         } catch (MatrixRuleNotFoundException $exception) {
             $this->trace($code, 'matrix.missing', "Tidak ada aturan matriks untuk {$exception->homeSite} × {$exception->visitSite}", [
@@ -181,6 +193,8 @@ class AttendanceCodeEngine
 
         $code->auto_code = null;
         $code->final_code = null;
+        $code->needs_review = false;
+        $code->review_reason = null;
         $code->save();
         $code->traces()->delete();
         $code->traces()->create([
