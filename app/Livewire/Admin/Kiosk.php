@@ -18,7 +18,14 @@ class Kiosk extends Component
 
     public function mount(Office $office): void
     {
-        abort_unless(AdminScope::for(auth()->user())->canAccessOffice($office->id), 403);
+        $user = auth()->user();
+
+        if ($user->isKiosk()) {
+            abort_unless($user->office_id === $office->id, 403);
+        } else {
+            abort_unless(AdminScope::for($user)->canAccessOffice($office->id), 403);
+        }
+
         abort_unless($office->is_active, 404);
 
         $this->office = $office;

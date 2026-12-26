@@ -21,9 +21,19 @@ Route::get('/', function () {
     return redirect()->route('login');
 })->name('home');
 
-Route::view('dashboard', 'dashboard')
-    ->middleware(['auth', 'verified'])
-    ->name('dashboard');
+Route::get('dashboard', function () {
+    $user = auth()->user();
+
+    if ($user->isKiosk()) {
+        if ($user->office_id === null) {
+            abort(403, 'Akun Petugas QR belum dihubungkan ke kantor.');
+        }
+
+        return redirect()->route('admin.kiosk', ['office' => $user->office_id]);
+    }
+
+    return view('dashboard');
+})->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware(['auth', EnsureUserHasRole::class.':admin'])->prefix('admin')->group(function () {
     Route::get('offices', Offices::class)->name('admin.offices');
@@ -33,9 +43,12 @@ Route::middleware(['auth', EnsureUserHasRole::class.':admin'])->prefix('admin')-
     Route::get('lembar', AttendanceSheet::class)->name('admin.attendance-sheet');
     Route::get('reports', Reports::class)->name('admin.reports');
     Route::get('pengaturan', Settings::class)->name('admin.settings');
-    Route::get('kiosk/{office}', Kiosk::class)->name('admin.kiosk');
     Route::get('attendances/{attendance}/photos/{type}', AttendancePhotoController::class)
         ->name('admin.attendances.photo');
+});
+
+Route::middleware(['auth', EnsureUserHasRole::class.':admin,kiosk'])->prefix('admin')->group(function () {
+    Route::get('kiosk/{office}', Kiosk::class)->name('admin.kiosk');
 });
 
 Route::middleware(['auth', 'throttle:attendance', EnsureUserHasRole::class.':employee'])->group(function () {
@@ -44,7 +57,7 @@ Route::middleware(['auth', 'throttle:attendance', EnsureUserHasRole::class.':emp
     Route::get('wajah', FacePhoto::class)->name('attendance.face');
 });
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', EnsureUserHasRole::class.':admin,employee'])->group(function () {
     Route::get('wajah/{user}/foto', FacePhotoController::class)->name('attendance.face-photo');
     Route::redirect('settings', 'settings/profile');
 

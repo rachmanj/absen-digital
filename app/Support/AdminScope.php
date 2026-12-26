@@ -55,9 +55,11 @@ final class AdminScope
         return $this->isGlobal();
     }
 
-    public function employeeQuery(): Builder
+    public function employeeQuery(bool $includeKiosk = false): Builder
     {
-        $query = User::query()->where('role', Role::Employee);
+        $roles = $includeKiosk ? [Role::Employee, Role::Kiosk] : [Role::Employee];
+
+        $query = User::query()->whereIn('role', $roles);
 
         if ($this->isGlobal()) {
             return $query;

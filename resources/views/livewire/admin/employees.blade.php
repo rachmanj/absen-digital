@@ -28,7 +28,12 @@
                 @forelse ($employees as $employee)
                     <tr class="border-t border-zinc-200 dark:border-zinc-700" wire:key="employee-{{ $employee->id }}">
                         <td class="px-4 py-3">
-                            <div class="font-medium">{{ $employee->name }}</div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-medium">{{ $employee->name }}</span>
+                                @if ($employee->isKiosk())
+                                    <span class="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200">Petugas QR</span>
+                                @endif
+                            </div>
                             <div class="text-xs text-zinc-500">{{ $employee->employee_code }} · {{ $employee->email }}</div>
                         </td>
                         <td class="px-4 py-3">{{ $employee->office?->name ?? '—' }}</td>
@@ -51,7 +56,7 @@
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex flex-wrap justify-end gap-2">
-                                @if ($employee->face_photo_pending)
+                                @if (! $employee->isKiosk() && $employee->face_photo_pending)
                                     <flux:button size="sm" variant="primary" wire:click="approveFace({{ $employee->id }})" wire:confirm="Jadikan foto ini sebagai acuan wajah?">Setujui</flux:button>
                                     <flux:button size="sm" wire:click="rejectFace({{ $employee->id }})" wire:confirm="Tolak pengajuan foto wajah ini?">Tolak</flux:button>
                                 @endif
@@ -76,8 +81,19 @@
             <flux:input wire:model="name" label="Nama" required />
             <flux:input wire:model="email" label="Email" type="email" required />
             <flux:input wire:model="password" label="{{ $editingId ? 'Kata sandi baru (kosongkan jika tidak diubah)' : 'Kata sandi' }}" type="password" :required="! $editingId" />
+            @if ($editingId)
+                <flux:select wire:model="role" label="Peran" disabled>
+                    <option value="employee">Karyawan</option>
+                    <option value="kiosk">Petugas QR</option>
+                </flux:select>
+            @else
+                <flux:select wire:model="role" label="Peran" required>
+                    <option value="employee">Karyawan</option>
+                    <option value="kiosk">Petugas QR</option>
+                </flux:select>
+            @endif
             <div class="grid grid-cols-2 gap-3">
-                <flux:input wire:model="employee_code" label="Kode karyawan" required />
+                <flux:input wire:model="employee_code" label="Kode karyawan" :required="$role === 'employee'" />
                 <flux:input wire:model="phone" label="Telepon" />
             </div>
             @if ($readOnlyOffice)
@@ -94,7 +110,7 @@
                     @endforeach
                 </flux:select>
             @endif
-            <flux:select wire:model="shift_id" label="Shift" required>
+            <flux:select wire:model="shift_id" label="Shift" :required="$role === 'employee'">
                 <option value="">Pilih shift</option>
                 @foreach ($shifts as $shift)
                     <option value="{{ $shift->id }}">{{ $shift->name }} ({{ $shift->startsAtLabel() }}–{{ $shift->endsAtLabel() }})</option>

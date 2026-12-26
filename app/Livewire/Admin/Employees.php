@@ -40,6 +40,8 @@ class Employees extends Component
 
     public bool $is_active = true;
 
+    public string $role = 'employee';
+
     public string $faceMessage = '';
 
     public function create(): void
@@ -56,7 +58,7 @@ class Employees extends Component
 
     public function edit(int $userId): void
     {
-        $user = $this->employeesQuery()->findOrFail($userId);
+        $user = $this->employeesQuery(includeKiosk: true)->findOrFail($userId);
         $this->editingId = $user->id;
         $this->name = $user->name;
         $this->email = $user->email;
@@ -66,6 +68,7 @@ class Employees extends Component
         $this->office_id = (string) $user->office_id;
         $this->shift_id = (string) $user->shift_id;
         $this->is_active = $user->is_active;
+        $this->role = $user->role->value;
         $this->showForm = true;
     }
 
@@ -77,26 +80,39 @@ class Employees extends Component
             ? ['required', 'exists:offices,id']
             : ['required', 'in:'.$scope->officeId()];
 
+        $isKiosk = $this->role === Role::Kiosk->value;
+
+        $employeeCodeRules = $isKiosk
+            ? ['nullable', 'string', 'max:50']
+            : ['required', 'string', 'max:50'];
+
+        if (filled($this->employee_code)) {
+            $employeeCodeRules[] = Rule::unique('users', 'employee_code')->ignore($this->editingId);
+        }
+
         $data = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->editingId)],
-            'employee_code' => ['required', 'string', 'max:50', Rule::unique('users', 'employee_code')->ignore($this->editingId)],
+            'employee_code' => $employeeCodeRules,
             'phone' => ['nullable', 'string', 'max:30'],
             'office_id' => $officeRule,
-            'shift_id' => ['required', 'exists:shifts,id'],
+            'shift_id' => $isKiosk ? ['nullable', 'exists:shifts,id'] : ['required', 'exists:shifts,id'],
             'is_active' => ['boolean'],
             'password' => [$this->editingId ? 'nullable' : 'required', 'string', 'min:8'],
+            'role' => ['required', Rule::in([Role::Employee->value, Role::Kiosk->value])],
         ]);
+
+        $role = Role::from($data['role']);
 
         $payload = [
             'name' => $data['name'],
             'email' => $data['email'],
-            'employee_code' => $data['employee_code'],
+            'employee_code' => $isKiosk ? ($data['employee_code'] ?: null) : $data['employee_code'],
             'phone' => $data['phone'] ?: null,
             'office_id' => $scope->isGlobal() ? $data['office_id'] : $scope->officeId(),
-            'shift_id' => $data['shift_id'],
+            'shift_id' => $isKiosk ? ($data['shift_id'] ?: null) : $data['shift_id'],
             'is_active' => $data['is_active'],
-            'role' => Role::Employee,
+            'role' => $role,
         ];
 
         if ($data['password']) {
@@ -104,7 +120,7 @@ class Employees extends Component
         }
 
         if ($this->editingId) {
-            $this->employeesQuery()->findOrFail($this->editingId)->update($payload);
+            $this->employeesQuery(includeKiosk: true)->findOrFail($this->editingId)->update($payload);
         } else {
             User::query()->create([
                 ...$payload,
@@ -131,7 +147,7 @@ class Employees extends Component
         $scope = $this->scope();
 
         return view('livewire.admin.employees', [
-            'employees' => $this->employeesQuery()->with(['office', 'shift'])->orderBy('name')->paginate(10),
+            'employees' => $this->employeesQuery(includeKiosk: true)->with(['office', 'shift'])->orderBy('name')->paginate(10),
             'offices' => $scope->officeQuery()->orderBy('name')->get(),
             'shifts' => Shift::query()->orderBy('name')->get(),
             'scopeMessage' => $scope->scopeMessage(),
@@ -150,9 +166,9 @@ class Employees extends Component
         }
     }
 
-    private function employeesQuery()
+    private function employeesQuery(bool $includeKiosk = false)
     {
-        return $this->scope()->employeeQuery();
+        return $this->scope()->employeeQuery($includeKiosk);
     }
 
     private function scope(): AdminScope
@@ -171,6 +187,7 @@ class Employees extends Component
         $this->office_id = '';
         $this->shift_id = '';
         $this->is_active = true;
+        $this->role = 'employee';
         $this->resetValidation();
     }
 }

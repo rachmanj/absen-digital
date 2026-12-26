@@ -34,6 +34,8 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'role' => Role::Employee,
+            'is_active' => true,
         ];
     }
 
@@ -69,6 +71,17 @@ class UserFactory extends Factory
             'employee_code' => fake()->unique()->numerify('EMP###'),
             'office_id' => Office::factory(),
             'shift_id' => Shift::factory(),
+            'is_active' => true,
+        ]);
+    }
+
+    public function kiosk(): static
+    {
+        return $this->state(fn () => [
+            'role' => Role::Kiosk,
+            'employee_code' => null,
+            'office_id' => Office::factory(),
+            'shift_id' => null,
             'is_active' => true,
         ]);
     }

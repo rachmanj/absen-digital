@@ -100,6 +100,11 @@ class User extends Authenticatable
         return $this->role === Role::Employee;
     }
 
+    public function isKiosk(): bool
+    {
+        return $this->role === Role::Kiosk;
+    }
+
     public function initials(): string
     {
         return Str::of($this->name)

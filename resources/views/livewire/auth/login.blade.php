@@ -50,6 +50,23 @@ new #[Layout('components.layouts.login')] class extends Component {
         RateLimiter::clear($this->throttleKey());
         Session::regenerate();
 
+        if (Auth::user()->isKiosk()) {
+            if (Auth::user()->office_id === null) {
+                Auth::logout();
+
+                throw ValidationException::withMessages([
+                    'email' => 'Akun Petugas QR belum dihubungkan ke kantor.',
+                ]);
+            }
+
+            $this->redirectIntended(
+                default: route('admin.kiosk', ['office' => Auth::user()->office_id], absolute: false),
+                navigate: true,
+            );
+
+            return;
+        }
+
         $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
     }
 
