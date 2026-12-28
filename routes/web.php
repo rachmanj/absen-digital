@@ -5,6 +5,7 @@ use App\Http\Controllers\FacePhotoController;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Livewire\Admin\Attendances;
 use App\Livewire\Admin\AttendanceSheet;
+use App\Livewire\Admin\Devices;
 use App\Livewire\Admin\Employees;
 use App\Livewire\Admin\Kiosk;
 use App\Livewire\Admin\Offices;
@@ -40,6 +41,7 @@ Route::middleware(['auth', EnsureUserHasRole::class.':admin'])->prefix('admin')-
     Route::get('shifts', Shifts::class)->name('admin.shifts');
     Route::get('employees', Employees::class)->name('admin.employees');
     Route::get('attendances', Attendances::class)->name('admin.attendances');
+    Route::get('devices', Devices::class)->name('admin.devices');
     Route::get('lembar', AttendanceSheet::class)->name('admin.attendance-sheet');
     Route::get('reports', Reports::class)->name('admin.reports');
     Route::get('pengaturan', Settings::class)->name('admin.settings');

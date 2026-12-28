@@ -35,6 +35,7 @@
                     <flux:sidebar.item icon="clock" :href="route('admin.shifts')" :current="request()->routeIs('admin.shifts')" wire:navigate>Shift</flux:sidebar.item>
                     <flux:sidebar.item icon="users" :href="route('admin.employees')" :current="request()->routeIs('admin.employees')" wire:navigate>Karyawan</flux:sidebar.item>
                     <flux:sidebar.item icon="clipboard-document-list" :href="route('admin.attendances')" :current="request()->routeIs('admin.attendances')" wire:navigate>Absensi</flux:sidebar.item>
+                    <flux:sidebar.item icon="finger-print" :href="route('admin.devices')" :current="request()->routeIs('admin.devices')" wire:navigate>Perangkat Sidik Jari</flux:sidebar.item>
                     <flux:sidebar.item icon="table-cells" :href="route('admin.attendance-sheet')" :current="request()->routeIs('admin.attendance-sheet')" wire:navigate>Rekap Absensi</flux:sidebar.item>
                     <flux:sidebar.item icon="chart-bar" :href="route('admin.reports')" :current="request()->routeIs('admin.reports')" wire:navigate>Laporan</flux:sidebar.item>
                     <flux:sidebar.item icon="adjustments-horizontal" :href="route('admin.settings')" :current="request()->routeIs('admin.settings')" wire:navigate>Pengaturan</flux:sidebar.item>

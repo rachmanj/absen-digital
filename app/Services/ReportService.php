@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 class ReportService
 {
     /**
-     * @return list<array{name: string, employee_code: ?string, office: ?string, shift: ?string, present: int, late: int, late_minutes: int, early_leave_minutes: int, absent: int, qr: int, selfie: int}>
+     * @return list<array{name: string, employee_code: ?string, office: ?string, shift: ?string, present: int, late: int, late_minutes: int, early_leave_minutes: int, absent: int, qr: int, selfie: int, fingerprint: int}>
      */
     public function rows(int $year, int $month, ?int $officeId = null): array
     {
@@ -70,6 +70,7 @@ class ReportService
                 'absent' => $absent,
                 'qr' => $records->filter(fn (Attendance $attendance) => $attendance->check_in_method === AttendanceMethod::Qr)->count(),
                 'selfie' => $records->filter(fn (Attendance $attendance) => $attendance->check_in_method === AttendanceMethod::Selfie)->count(),
+                'fingerprint' => $records->filter(fn (Attendance $attendance) => $attendance->check_in_method === AttendanceMethod::Fingerprint)->count(),
             ];
         })->values()->all();
     }

@@ -7,6 +7,7 @@ use App\Enums\AttendanceStatus;
 use App\Enums\Role;
 use App\Exceptions\AttendanceException;
 use App\Models\Attendance;
+use App\Models\FingerprintDevice;
 use App\Models\Office;
 use App\Models\Setting;
 use App\Models\Shift;
@@ -137,6 +138,44 @@ class AttendanceService
         return $attendance;
     }
 
+    public function checkInWithFingerprint(User $user, FingerprintDevice $device, ?Request $request = null, ?int $finger = null): Attendance
+    {
+        $this->prepare($user);
+
+        $office = $device->office;
+
+        if (! $office || ! $office->is_active) {
+            throw new AttendanceException('Kantor perangkat tidak aktif.');
+        }
+
+        $attendance = $this->checkIn($user, $office, AttendanceMethod::Fingerprint, $request, [
+            'check_in_device_id' => $device->id,
+            'check_in_finger' => $finger,
+        ]);
+        $this->recordCode($user, $attendance);
+
+        return $attendance;
+    }
+
+    public function checkOutWithFingerprint(User $user, FingerprintDevice $device, ?Request $request = null, ?int $finger = null): Attendance
+    {
+        $this->prepare($user);
+
+        $office = $device->office;
+
+        if (! $office || ! $office->is_active) {
+            throw new AttendanceException('Kantor perangkat tidak aktif.');
+        }
+
+        $attendance = $this->checkOut($user, $office, AttendanceMethod::Fingerprint, $request, [
+            'check_out_device_id' => $device->id,
+            'check_out_finger' => $finger,
+        ]);
+        $this->recordCode($user, $attendance);
+
+        return $attendance;
+    }
+
     public function attendanceDate(Shift $shift, Carbon $now): Carbon
     {
         $now = $now->copy();
@@ -179,7 +218,7 @@ class AttendanceService
         return (int) ceil($checkOut->diffInSeconds($end) / 60);
     }
 
-    private function checkIn(User $user, Office $office, AttendanceMethod $method, Request $request, array $extra = []): Attendance
+    private function checkIn(User $user, Office $office, AttendanceMethod $method, ?Request $request = null, array $extra = []): Attendance
     {
         $user->loadMissing('shift');
         $localNow = now()->setTimezone($office->timezoneName());
@@ -208,8 +247,8 @@ class AttendanceService
                 'check_in_method' => $method,
                 'status' => $lateMinutes > 0 ? AttendanceStatus::Late : AttendanceStatus::OnTime,
                 'late_minutes' => $lateMinutes,
-                'ip_address' => $request->ip(),
-                'user_agent' => Str::limit((string) $request->userAgent(), 1000, ''),
+                'ip_address' => $request?->ip(),
+                'user_agent' => $request === null ? null : Str::limit((string) $request->userAgent(), 1000, ''),
                 ...$extra,
             ]);
         } catch (QueryException $exception) {
@@ -221,7 +260,7 @@ class AttendanceService
         }
     }
 
-    private function checkOut(User $user, Office $office, AttendanceMethod $method, Request $request, array $extra = []): Attendance
+    private function checkOut(User $user, Office $office, AttendanceMethod $method, ?Request $request = null, array $extra = []): Attendance
     {
         $user->loadMissing('shift');
         $localNow = now()->setTimezone($office->timezoneName());

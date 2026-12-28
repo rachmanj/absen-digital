@@ -79,6 +79,7 @@
                                             'rounded-md px-2 py-0.5 text-xs font-medium',
                                             'bg-cyan-100 text-cyan-900 dark:bg-cyan-950 dark:text-cyan-200' => $row->check_in_method === \App\Enums\AttendanceMethod::Qr,
                                             'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' => $row->check_in_method === \App\Enums\AttendanceMethod::Selfie,
+                                            'bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200' => $row->check_in_method === \App\Enums\AttendanceMethod::Fingerprint,
                                         ])>{{ $row->check_in_method->label() }}</span>
                                     @else
                                         <span class="text-xs text-zinc-400">—</span>
@@ -91,6 +92,7 @@
                                             'rounded-md px-2 py-0.5 text-xs font-medium',
                                             'bg-cyan-100 text-cyan-900 dark:bg-cyan-950 dark:text-cyan-200' => $row->check_out_method === \App\Enums\AttendanceMethod::Qr,
                                             'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' => $row->check_out_method === \App\Enums\AttendanceMethod::Selfie,
+                                            'bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200' => $row->check_out_method === \App\Enums\AttendanceMethod::Fingerprint,
                                         ])>{{ $row->check_out_method->label() }}</span>
                                     @else
                                         <span class="text-xs text-zinc-400">—</span>

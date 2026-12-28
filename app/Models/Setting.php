@@ -8,6 +8,8 @@ class Setting extends Model
 {
     public const ALLOW_REATTENDANCE = 'attendance.allow_reattendance';
 
+    public const FINGERPRINT_ENABLED = 'attendance.fingerprint_enabled';
+
     protected $fillable = [
         'key',
         'value',
