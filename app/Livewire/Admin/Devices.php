@@ -120,7 +120,7 @@ class Devices extends Component
         $scope = $this->scope();
 
         return view('livewire.admin.devices', [
-            'devices' => $scope->officeQuery()->with('office')->orderBy('name')->paginate(10),
+            'devices' => $this->deviceQuery()->with('office')->orderBy('name')->paginate(10),
             'offices' => $scope->officeQuery()->orderBy('name')->get(),
             'readOnly' => ! $scope->isGlobal(),
             'scopeMessage' => $scope->scopeMessage(),
