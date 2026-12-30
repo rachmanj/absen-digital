@@ -9,7 +9,13 @@ Berlaku mulai: 30 Desember 2026
 ## 1. Masuk ke aplikasi
 
 1. Buka **https://absen.arka-acc.online** di browser HP atau laptop.
-2. Masukkan **email** dan **kata sandi** yang diberikan admin HCS.
+2. Masukkan **email** dan **kata sandi**:
+
+   | Isian | Keterangan |
+   |---|---|
+   | Email | Email kantor Anda. Karyawan yang diimpor dari ARKA HERO memakai format **NIK@arka.local** — contoh: NIK `12891` → `12891@arka.local`. Bila Anda didaftarkan dengan email `@arka.co.id`, pakai email itu. |
+   | Kata sandi awal | **Sama dengan NIK Anda**. Setelah berhasil masuk, segera ganti di menu pengaturan akun (**Kata sandi**). |
+
 3. Tekan **Masuk**. Setelah masuk, halaman utama menampilkan status absen hari ini dan tombol **Buka halaman absen**.
 
 Lupa kata sandi? Tekan **Lupa kata sandi** di halaman masuk dan ikuti petunjuk di email. Bila email tidak masuk, minta admin HCS mengatur ulang kata sandi Anda.
@@ -18,7 +24,32 @@ Lupa kata sandi? Tekan **Lupa kata sandi** di halaman masuk dan ikuti petunjuk d
 
 ---
 
-## 2. Hal pertama yang harus dilakukan: unggah foto wajah
+## 2. Pasang aplikasi di HP (PWA)
+
+Absen Digital bisa dipasang seperti aplikasi biasa — **tanpa** mengunduh dari Play Store/App Store. Setelah dipasang, ikonnya muncul di layar utama dan aplikasi terbuka penuh layar.
+
+**Android (Chrome)**
+1. Buka **https://absen.arka-acc.online** di Chrome.
+2. Ketuk menu **⋮** (kanan atas).
+3. Pilih **Instal aplikasi** (pada sebagian versi tertulis *Tambahkan ke layar utama*).
+4. Ketuk **Instal** — ikon **Absen** muncul di layar utama.
+
+**iPhone / iPad (Safari)**
+1. Buka alamat yang sama di Safari.
+2. Ketuk tombol **Bagikan** (kotak dengan panah ke atas).
+3. Pilih **Tambahkan ke Layar Utama**, lalu **Tambah**.
+
+**Laptop / PC (Chrome atau Edge)**
+1. Buka alamat yang sama.
+2. Klik ikon **pasang/instal** di ujung kanan bilah alamat, atau menu **⋮ → Instal Absen Digital**.
+3. Klik **Instal**.
+
+**Catatan**
+- Setelah dipasang, aplikasi langsung terbuka di halaman **Absen**; login cukup sekali sampai Anda keluar.
+- Aplikasi tetap memerlukan **koneksi internet** untuk absen — absen tidak bisa dikirim saat mode luring.
+- Jangan hapus data browser/aplikasi bila ingin tetap login.
+
+## 3. Hal pertama yang harus dilakukan: unggah foto wajah
 
 Foto wajah adalah **pembanding** untuk selfie absensi. Tanpa foto wajah yang disetujui admin, selfie Anda tidak akan dicocokkan.
 
@@ -34,7 +65,7 @@ Unggah ulang hanya jika:
 
 ---
 
-## 3. Cara absen masuk
+## 4. Cara absen masuk
 
 1. Buka menu **Absen**.
 2. Pilih salah satu cara:
@@ -51,7 +82,7 @@ Unggah ulang hanya jika:
 4. Tekan **Buka kamera**, arahkan wajah, lalu tekan **Ambil foto**.
 5. Periksa pratinjau, lalu tekan **Kirim absen**.
 
-Aplikasi menolak selfie bila posisi Anda di luar radius kantor — lihat bagan pemecahan masalah di bagian 9.
+Aplikasi menolak selfie bila posisi Anda di luar radius kantor — lihat bagan pemecahan masalah di bagian 10.
 
 ### b. Scan QR Kantor
 1. Tekan **Scan QR Kantor**.
@@ -61,7 +92,7 @@ Aplikasi menolak selfie bila posisi Anda di luar radius kantor — lihat bagan p
 
 ---
 
-## 4. Absen pulang
+## 5. Absen pulang
 
 Buka menu **Absen** lagi pada saat pulang, lalu lakukan cara yang sama (selfie + lokasi atau scan QR). Bila Anda sudah tercatat masuk hari itu, absen berikutnya otomatis dicatat sebagai **pulang**.
 
@@ -69,7 +100,7 @@ Status di halaman Absen akan berubah dari *Masuk normal* (atau *Terlambat N meni
 
 ---
 
-## 5. Absen kembali (sesi baru)
+## 6. Absen kembali (sesi baru)
 
 Bila Anda perlu absen lagi pada hari yang sama (misalnya dinas pagi lalu kembali lagi), tombol **Absen kembali** muncul setelah absen pulang — **hanya jika admin HCS mengaktifkan pengaturan "Izinkan absen kembali"**.
 
@@ -77,7 +108,7 @@ Setiap absen kembali tercatat sebagai **sesi baru** (Sesi 2, Sesi 3, dan seterus
 
 ---
 
-## 6. Cara membaca status absen hari ini
+## 7. Cara membaca status absen hari ini
 
 | Tulisan di layar | Artinya |
 |---|---|
@@ -90,13 +121,13 @@ Baris keterangan di bawah status menampilkan **kantor**, **shift**, **jam masuk*
 
 ---
 
-## 7. Riwayat absen
+## 8. Riwayat absen
 
 Menu **Riwayat** menampilkan daftar absensi Anda (tanggal, jam masuk, jam pulang, metode, status). Halaman **Absen** juga menampilkan bagian **Riwayat terakhir** di bawah tombol absen.
 
 ---
 
-## 8. Privasi: foto selfie disimpan 7 hari
+## 9. Privasi: foto selfie disimpan 7 hari
 
 - Foto selfie absensi (masuk dan pulang) disimpan di server **paling lama 7 hari**, lalu dihapus otomatis setiap hari pukul **04.00 WITA**.
 - Yang **tetap tersimpan** setelah foto dihapus: tanggal, jam, lokasi/jarak, metode absen, serta **angka kecocokan wajah** (mis. *Kecocokan 88%*).
@@ -105,7 +136,7 @@ Menu **Riwayat** menampilkan daftar absensi Anda (tanggal, jam masuk, jam pulang
 
 ---
 
-## 9. Bila ada kendala
+## 10. Bila ada kendala
 
 | Gejala | Penyebab & jalan keluar |
 |---|---|
@@ -114,14 +145,14 @@ Menu **Riwayat** menampilkan daftar absensi Anda (tanggal, jam masuk, jam pulang
 | **QR tidak terbaca / kedaluwarsa** | Ambil QR terbaru di layar kiosk; pastikan kamera tidak buram dan layar tidak terpotong |
 | **"Wajah tidak terdeteksi"** | Pencahayaan kurang, wajah tertutup, atau kamera buram — ulangi foto menghadap kamera |
 | **"Foto wajah menunggu persetujuan admin"** | Hubungi admin HCS agar pengajuan foto wajah Anda disetujui |
-| **"Belum ada foto acuan"** | Buka menu Wajah lalu unggah foto (bagian 2) |
+| **"Belum ada foto acuan"** | Buka menu Wajah lalu unggah foto (bagian 3) |
 | **"Akun Anda belum dihubungkan ke kantor dan shift"** | Hubungi admin HCS untuk menautkan akun ke kantor dan shift |
 | Absen ditolak kendati sudah di kantor | Bisa jadi radius kantor belum diatur benar — laporkan ke admin HCS |
 | Lupa kata sandi | Pakai **Lupa kata sandi** di halaman masuk, atau minta admin HCS mereset |
 
 ---
 
-## 10. Yang perlu diingat
+## 11. Yang perlu diingat
 
 1. Selfie harus **wajah sendiri**, diambil saat absen — bukan foto orang lain, bukan foto dari layar.
 2. Absen hanya sah bila lokasi Anda berada dalam **radius kantor** (untuk metode selfie) atau QR dipindai dari **kiosk kantor aktif**.

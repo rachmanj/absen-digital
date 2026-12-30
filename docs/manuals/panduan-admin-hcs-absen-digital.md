@@ -71,6 +71,8 @@ Menu **Karyawan** — tombol **Tambah karyawan** berisi:
 | Kata sandi | Saat ubah, kosongkan bila tidak diganti |
 | Akun aktif | Menonaktifkan akun tanpa menghapus |
 
+**Pola akun karyawan:** akun hasil impor ARKA HERO memakai email **NIK@arka.local** dan kata sandi awal **sama dengan NIK** (per 30 Des 2026: 136 dari 149 karyawan masih memakai pola ini, 13 sudah berganti sandi). Minta karyawan mengganti sandi setelah masuk pertama; bila lupa, reset lewat **Karyawan → Ubah → Kata sandi baru**. Akun admin bawaan: `admin@arka.local` (sandi disimpan di berkas server, tidak dibagikan lewat chat).
+
 **Peran Petugas QR:** akun khusus pengoperasi layar kiosk di kantornya. Kode karyawan dan shift boleh kosong; akun ini hanya boleh membuka layar kiosk **kantornya sendiri**, dan tidak bisa membuka menu admin lain. Peran tidak bisa diubah saat mengedit akun.
 
 **Persetujuan foto wajah:** pengajuan foto wajah karyawan menunggu keputusan Anda — gunakan tombol **Setujui** (mulai dipakai sebagai foto acuan untuk pencocokan selfie) atau **Tolak** (karyawan harus mengunggah ulang). Selama belum disetujui, selfie karyawan tersebut tidak dicocokkan.
