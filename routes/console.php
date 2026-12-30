@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote')->hourly();
 
 Schedule::command('attendance:codes --sync')->twiceDaily(2, 14);
+Schedule::command('attendance:purge-photos')->dailyAt('20:00'); // 20:00 UTC = 04:00 WITA

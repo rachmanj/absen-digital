@@ -137,14 +137,33 @@
                                         <a class="text-sm underline" href="{{ route('admin.attendances.photo', [$row, 'check-in']) }}" target="_blank">Foto masuk</a>
                                         @include('livewire.admin.partials.face-confidence', ['confidence' => $row->check_in_face_confidence, 'enrolled' => filled($row->user?->face_descriptor)])
                                     </div>
+                                @elseif ($row->check_in_photo_purged_at)
+                                    <div>
+                                        <div class="text-xs text-zinc-500">Foto masuk dihapus (retensi {{ config('presensi.attendance_photo_retention_days', 7) }} hari)</div>
+                                        @include('livewire.admin.partials.face-confidence', ['confidence' => $row->check_in_face_confidence, 'enrolled' => filled($row->user?->face_descriptor)])
+                                    </div>
+                                @elseif ($row->check_in_face_confidence !== null)
+                                    <div>
+                                        @include('livewire.admin.partials.face-confidence', ['confidence' => $row->check_in_face_confidence, 'enrolled' => filled($row->user?->face_descriptor)])
+                                    </div>
                                 @endif
                                 @if ($row->check_out_photo)
                                     <div>
                                         <a class="text-sm underline" href="{{ route('admin.attendances.photo', [$row, 'check-out']) }}" target="_blank">Foto pulang</a>
                                         @include('livewire.admin.partials.face-confidence', ['confidence' => $row->check_out_face_confidence, 'enrolled' => filled($row->user?->face_descriptor)])
                                     </div>
+                                @elseif ($row->check_out_photo_purged_at)
+                                    <div>
+                                        <div class="text-xs text-zinc-500">Foto pulang dihapus (retensi {{ config('presensi.attendance_photo_retention_days', 7) }} hari)</div>
+                                        @include('livewire.admin.partials.face-confidence', ['confidence' => $row->check_out_face_confidence, 'enrolled' => filled($row->user?->face_descriptor)])
+                                    </div>
+                                @elseif ($row->check_out_face_confidence !== null)
+                                    <div>
+                                        @include('livewire.admin.partials.face-confidence', ['confidence' => $row->check_out_face_confidence, 'enrolled' => filled($row->user?->face_descriptor)])
+                                    </div>
                                 @endif
-                                @if (! $row->check_in_photo && ! $row->check_out_photo)
+                                @if (! $row->check_in_photo && ! $row->check_out_photo && ! $row->check_in_photo_purged_at && ! $row->check_out_photo_purged_at
+                                    && $row->check_in_face_confidence === null && $row->check_out_face_confidence === null)
                                     —
                                 @endif
                             </div>
