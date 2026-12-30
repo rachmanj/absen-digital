@@ -21,6 +21,27 @@ Berlaku mulai: 30 Desember 2026
 
 Akun admin yang belum punya kantor harus diberi kantor oleh admin Head Office agar bisa melihat data.
 
+### Dua akun untuk admin yang juga karyawan
+
+Admin HCS tetap karyawan, jadi **jangan** memakai akun admin untuk absen. Aplikasi memisahkan dua hal itu: peran **admin** tidak bisa membuka menu Absen, Riwayat, dan Wajah, sedangkan karyawan tidak bisa membuka menu admin.
+
+| Keperluan | Akun yang dipakai |
+|---|---|
+| Absen masuk/pulang, foto wajah, riwayat | Akun **karyawan**: `NIK@arka.local` (sudah ada) |
+| Kelola Kantor, Shift, Karyawan, Absensi, Rekap, Laporan, Pengaturan | Akun **admin**: `hcs.<nama>@arka.local` |
+
+Daftar akun admin (30 Des 2026) — semuanya terikat kantor **Head Office** (cakupan semua kantor):
+
+| Email | Pemilik | Sandi awal |
+|---|---|---|
+| admin@arka.local | Akun admin umum | sandi bawaan (simpan baik-baik) |
+| hcs.adhiputra@arka.local | Permana Adhi Putra (NIK 13224) | NIK |
+| hcs.nurhayani@arka.local | Nurhayani Rusman (NIK 10750) | NIK |
+| hcs.khaerunnisa@arka.local | Khaerunnisa Amrun (NIK 16161) | NIK |
+| superadmin@arka.local | Super Admin (pemilik sistem) | sama dengan sandi admin@arka.local |
+
+Catatan: semua akun admin di atas terikat kantor **Head Office**, sehingga cakupannya **semua kantor**. Sandi awal **wajib diganti** setelah masuk pertama (menu profil → **Kata sandi**). Akun admin tidak boleh diberi NIK/shift — kalau diberi, ia akan terhitung sebagai karyawan di laporan.
+
 ---
 
 ## 2. Dashboard
